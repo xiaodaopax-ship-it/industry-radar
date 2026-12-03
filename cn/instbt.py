@@ -252,7 +252,9 @@ def run():
               # strict growth funnel: g -> 基本面 proxy -> 价值通道 -> 低估 -> 机构
               "g_f", "g_f_nosig", "g_f_up2", "g_f_vc", "g_f_vc_low", "g_f_vc_low_up2",
               # value track: 价值通道 -> 价值 × 低估 -> 基本面 proxy -> 机构
-              "vc", "vc_up2", "vu", "vu_nosig", "vu_up2", "vu_f", "vu_f_nosig", "vu_f_up1", "vu_f_up2"]
+              "vc", "vc_up2", "vu", "vu_nosig", "vu_up2", "vu_f", "vu_f_nosig", "vu_f_up1", "vu_f_up2",
+              # revenue acceleration (post-report drift): growth proxy with YTD YoY up / down >= 10pt vs the previous report
+              "g_acc", "g_dec", "g_f_acc"]
     obs = {g: [] for g in GROUPS}          # stock-level rows: (period, code, {h: (ex_mkt, ex_size)}, pre_ex)
     per_date = []
     for P in sig:
@@ -265,6 +267,7 @@ def run():
         p1 = {h: px(d) for h, d in exits.items()}
         steps = [prev_q(P, 3), prev_q(P, 2), prev_q(P, 1), P]
         G, _ = growth_period(P)
+        G1, _ = growth_period(prev_q(P))   # previous report: YTD revenue YoY one quarter earlier (Q1: the annual report)
         nq = int(P[5:7]) // 3
         y = int(P[:4])
         fyears = [str(x) for x in range(y - 5, y)]       # 5 fiscal years published by the signal date (FY y-1 by 04-30)
@@ -286,6 +289,9 @@ def run():
             f["g"] = bool(g and g[0] is not None and g[0] >= R["growth_yoy_min"] and (g[1] or 0) >= R["revenue_floor_per_quarter"] * nq
                           and (g[2] or "9999") <= E)
             cyc = q.get("ind") in CYC
+            g1 = G1.get(c)
+            # revenue acceleration: YTD YoY at P minus YTD YoY of the previous report, percentage points
+            f["acc"] = g[0] - g1[0] if g and g1 and g[0] is not None and g1[0] is not None else None
             # 基本面 proxy (the page label also needs a 5-year PE percentile and no unlock / selling / regulatory trigger,
             # which have no point-in-time history here): YTD parent NP > 0, YTD OCF / NP >= 0.8, not cyclical
             f["fund"] = bool(g and (g[3] or 0) > 0 and g[5] is not None and g[5] / g[3] >= BR["value_ocf_np_min"] and not cyc)
@@ -336,6 +342,9 @@ def run():
             gfv = gf and f["vc"]
             gfl = gfv and f["vu"]
             vuf = f["vu"] and f["fund"]
+            ac = f["acc"]
+            m.update({"g_acc": f["g"] and ac is not None and ac >= 10, "g_dec": f["g"] and ac is not None and ac <= -10,
+                      "g_f_acc": gf and ac is not None and ac >= 10})
             m.update({"g_f": gf, "g_f_nosig": gf and not any1, "g_f_up2": gf and any2, "g_f_vc": gfv, "g_f_vc_low": gfl,
                       "g_f_vc_low_up2": gfl and any2, "vc": f["vc"], "vc_up2": f["vc"] and any2, "vu": f["vu"],
                       "vu_nosig": f["vu"] and not any1, "vu_up2": f["vu"] and any2, "vu_f": vuf, "vu_f_nosig": vuf and not any1,
@@ -389,7 +398,7 @@ def run():
              ("g_any_up2", "nog_any_up2"),
              ("g_f", "g"), ("g_f_up2", "g_f_nosig"), ("g_f_vc", "g_f"), ("g_f_vc_low", "g_f"),
              ("vc", "all"), ("vu", "vc"), ("vu", "all"), ("vu_up2", "vu_nosig"), ("vu_f", "vu"), ("vu_f_up2", "vu_f_nosig"),
-             ("vu_f_up1", "vu_f_nosig"), ("vc_up2", "vc")]
+             ("vu_f_up1", "vu_f_nosig"), ("vc_up2", "vc"), ("g_acc", "g"), ("g_acc", "g_dec"), ("g_f_acc", "g_f")]
     pairs = {}
     for a, b in PAIRS:
         for h in R["horizons"]:

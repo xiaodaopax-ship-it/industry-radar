@@ -1,7 +1,7 @@
 {
   "_readme": "全局配置。SEC 要求请求头里带联系方式：优先读环境变量 SEC_USER_AGENT，这里的值只作为兜底。",
   "sec_user_agent": "industry-radar (you@example.com)",
-  "current_quarter": "CY2026Q2",
+  "current_quarter": "auto",
   "revenue_tags": ["RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues", "RevenueFromContractWithCustomerIncludingAssessedTax"],
   "financial_tags": {
     "_readme": "金融类评估口径（profile = financial）用的 XBRL 标签，按顺序取第一个有值的。券商和放贷公司常把手续费部分报成 RevenueFromContractWithCustomer...，总收入（含净利息）在 RevenuesNetOfInterestExpense 或 Revenues，所以金融类的营收标签顺序不同；只用于金融类环节，其他行业不受影响。拨备：ProvisionForLoanLossesExpensed（COF、SYF、SEZL 等）和 ASC 326 的 FinancingReceivableExcludingAccruedInterestCreditLossExpenseReversal（SOFI 等）；按公允价值计量贷款的公司（如 UPST）没有拨备科目。",

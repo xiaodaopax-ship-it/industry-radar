@@ -93,6 +93,25 @@ def risk_free():
                     "fetched_at": dt.datetime.now().isoformat(timespec="seconds")}
     except Exception as ex:
         log(f"fred: {type(ex).__name__}")
+    # third source: Yahoo ^TNX (CBOE 10-year Treasury yield index, quoted in percent)
+    try:
+        from .net import Yahoo
+        c = Yahoo().chart("^TNX", "1mo") or {}
+        px = c.get("px") or []
+        if px and 0 < px[-1][1] < 20:
+            return {"value": round(px[-1][1], 3), "date": px[-1][0], "series": "Yahoo ^TNX (CBOE 10-year yield)",
+                    "url": "https://finance.yahoo.com/quote/%5ETNX", "fetched_at": dt.datetime.now().isoformat(timespec="seconds")}
+    except Exception as ex:
+        log(f"yahoo ^TNX: {type(ex).__name__}")
+    # last resort: the previous valuation file's rate when it is at most 7 days old (marked stale)
+    try:
+        for p in sorted(glob.glob(os.path.join(DATA, "valuation_*.json")), reverse=True):
+            with open(p, encoding="utf-8") as f:
+                old = (json.load(f).get("rf") or {})
+            if old.get("value") and old.get("date") and (today - dt.date.fromisoformat(old["date"][:10])).days <= 7:
+                return {**old, "series": f"{old.get('series')}（沿用上次，{old['date']}）", "stale": True}
+    except Exception as ex:  # noqa: BLE001
+        log(f"previous rf: {type(ex).__name__}")
     return None
 
 

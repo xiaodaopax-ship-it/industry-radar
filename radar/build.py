@@ -284,7 +284,26 @@ def model(raw, ledger_file=None, with_ledger=True):
         print(f"milestones: {sorted(((msd or {}).get('items') or {}).keys())} from {(msd or {}).get('fetched_at', 'none')}")
     except Exception as err:  # noqa: BLE001
         print(f"milestones not embedded: {type(err).__name__}: {err}")
-    data = {"heat": hm, "vc": vc, "lookup": lk, "px_w": pxw, "overseas": ovs, "milestones": msd, "sector_names": sec_names, "val": val, "ledger": led,
+    # 市场状态 (optional; `python -m radar regime`). Display only: prices, yields, VIX, sector ETFs; no score uses it.
+    rgm = None
+    try:
+        from . import regime as RGm
+        rgm = RGm.latest()
+        print(f"regime: {sorted(((rgm or {}).get('index') or {}).keys())} from {(rgm or {}).get('fetched_at', 'none')}")
+    except Exception as err:  # noqa: BLE001
+        print(f"regime not embedded: {type(err).__name__}: {err}")
+    # 历史检验: revenue-acceleration event study (optional; `python -m radar pead`), summary only
+    pead = None
+    try:
+        pf = sorted(glob.glob(os.path.join(DATA, "pead_*.json")))
+        if pf:
+            with open(pf[-1], encoding="utf-8") as f:
+                pd_ = json.load(f)
+            pead = {k: pd_.get(k) for k in ("generated_at", "rules", "quarters", "summary", "pairs", "n_tickers")}
+    except Exception as err:  # noqa: BLE001
+        print(f"pead not embedded: {type(err).__name__}: {err}")
+    data = {"heat": hm, "vc": vc, "lookup": lk, "px_w": pxw, "overseas": ovs, "milestones": msd, "regime": rgm, "pead": pead,
+            "sector_names": sec_names, "val": val, "ledger": led,
             "built_at": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "fetched_at": raw["fetched_at"], "periods": raw["periods"],
             "fx": raw.get("fx"), "funnel": [f for f in raw["funnel"] if not US_ONLY or f["step"].startswith("美国")], "us_only": US_ONLY, "form4_since": raw["form4_since"], "sectors": secs, "entries": out,
             "overview": overview, "excluded": [x for x in raw["excluded"] if not US_ONLY or "." not in (x.get("ticker") or "")], "notes": notes, "factor_cn": S.FACTOR_CN,

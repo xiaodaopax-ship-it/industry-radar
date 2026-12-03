@@ -18,6 +18,42 @@ def periods(cur):
     return {"q0": lab(y, q), "q1": lab(*pq), "q0_ly": lab(y - 1, q), "q1_ly": lab(pq[0] - 1, pq[1]), "fy": f"CY{y - 1}"}
 
 
+QUARTER_RULES = {"min_days": 45, "min_share": 0.9, "tag": "RevenueFromContractWithCustomerExcludingAssessedTax"}
+
+
+def resolve_quarter(today=None):
+    """With "current_quarter": "auto": the newest calendar quarter that ended >= 45 days ago and whose SEC revenue frame
+    already holds >= 90% as many filers as the quarter before it. Written to data/quarter.json (read by paths.CFG in
+    every later command) and set in CFG for this process. A fixed value in config.json is left untouched."""
+    from .paths import QUARTER_FILE
+    if CFG.get("current_quarter_mode") != "auto":
+        return CFG["current_quarter"]
+    today = today or dt.date.today()
+    qs = []
+    y, q = today.year, (today.month - 1) // 3
+    for _ in range(6):
+        if q == 0:
+            y, q = y - 1, 4
+        end = dt.date(y, q * 3, 31 if q in (1, 4) else 30)
+        if (today - end).days >= QUARTER_RULES["min_days"]:
+            qs.append(f"CY{y}Q{q}")
+        q -= 1
+    n = lambda p: len((sec(f"https://data.sec.gov/api/xbrl/frames/us-gaap/{QUARTER_RULES['tag']}/USD/{p}.json") or {}).get("data", []))
+    pick, counts = None, {}
+    for cand, prev in zip(qs, qs[1:]):
+        counts[cand], counts[prev] = counts.get(cand) or n(cand), counts.get(prev) or n(prev)
+        if counts[prev] and counts[cand] >= QUARTER_RULES["min_share"] * counts[prev]:
+            pick = cand
+            break
+    pick = pick or (qs[1] if len(qs) > 1 else CFG["current_quarter"])
+    with open(QUARTER_FILE, "w", encoding="utf-8") as f:
+        json.dump({"quarter": pick, "chosen_at": dt.datetime.now().isoformat(timespec="seconds"), "frame_counts": counts,
+                   "rules": QUARTER_RULES}, f, indent=1)
+    CFG["current_quarter"] = pick
+    print(f"current quarter (auto): {pick}; frame filers {counts}", flush=True)
+    return pick
+
+
 @functools.lru_cache(maxsize=None)  # the same frame is requested by several tag lists in one run
 def _frame(tag, period, unit="USD"):
     d = sec(f"https://data.sec.gov/api/xbrl/frames/us-gaap/{tag}/{unit}/{period}.json")

@@ -403,7 +403,7 @@
   <div><div class="gt">页面分节</div>
     <ul>
       <li><a class="sl" href="#sChg" data-sec="sChg">本周变化</a></li>
-      <li><a class="sl" href="#s0" data-sec="s0">总览 · 全市场热度</a></li>
+      <li><a class="sl" href="#sRg" data-sec="sRg">总览 · 市场状态</a></li><li><a class="sl" href="#s0" data-sec="s0">总览 · 全市场热度</a></li>
       <li><a class="sl gp" href="#g1" data-grp="s4,s3">一、行业成长筛选</a><div class="gp-sub"><a class="sl" href="#s4" data-sec="s4">1.1 新兴机会</a><a class="sl" href="#s3" data-sec="s3">1.2 龙头分析</a></div></li>
       <li><a class="sl gp" href="#g2" data-grp="sX,sVu">二、低估筛选</a><div class="gp-sub"><a class="sl" href="#sX" data-sec="sX">2.1 成长 × 低估</a><a class="sl" href="#sVu" data-sec="sVu">2.2 价值 × 低估</a></div></li>
       <li><a class="sl gp" href="#gT">工具</a><div class="gp-sub"><a class="sl" href="#sLk" data-sec="sLk">全市场速查</a><a class="sl" href="#sDcf" data-sec="sDcf">估值参数（DCF）</a><a class="sl" href="#sBk" data-sec="sBk"><span>对比池</span><span class="cnt" id="bkSideN" aria-label="对比池公司数">0</span></a><a class="sl" href="#sLdg" data-sec="sLdg">估值台账</a><a class="sl" href="#sOv" data-sec="sOv">海外对照 · 韩国内存</a></div></li>
@@ -431,11 +431,25 @@
   <div class="sticky">
     <div class="tabs" role="tablist" id="tabs"></div>
     <nav class="steps" aria-label="分析步骤">
-      <a href="#s0">全市场热度</a><a href="#g1" data-grp="s4,s3">一 行业成长筛选</a><a href="#g2" data-grp="sX,sVu">二 低估筛选</a><a href="#sLk">速查</a><a href="#sDcf">估值参数</a><a href="#sBk">对比池</a><a href="#sLdg">估值台账</a><a href="#sOv">海外对照</a><a href="#gA" data-grp="sPeg,s1,s2,s5">附录</a><a href="#s6">数据与方法</a>
+      <a href="#sRg">市场状态</a><a href="#s0">全市场热度</a><a href="#g1" data-grp="s4,s3">一 行业成长筛选</a><a href="#g2" data-grp="sX,sVu">二 低估筛选</a><a href="#sLk">速查</a><a href="#sDcf">估值参数</a><a href="#sBk">对比池</a><a href="#sLdg">估值台账</a><a href="#sOv">海外对照</a><a href="#gA" data-grp="sPeg,s1,s2,s5">附录</a><a href="#s6">数据与方法</a>
     </nav>
   </div>
 
-  <div class="grp-band" id="g0"><span class="gb-n">总</span><h2 class="gb-t">总览</h2><span class="gb-s">全部 SEC 申报公司按行业的增长热度</span></div>
+  <div class="grp-band" id="g0"><span class="gb-n">总</span><h2 class="gb-t">总览</h2><span class="gb-s">市场状态（价格、利率、波动率、板块强弱）与全部 SEC 申报公司按行业的增长热度</span></div>
+
+  <section id="sRg" aria-labelledby="rgTitle">
+    <h2 id="rgTitle"><span class="step-tag">市</span>市场状态 · 只看数据，不做预测</h2>
+    <p class="lead" id="rgLead"></p>
+    <div class="grid g5" id="rgKpis"></div>
+    <h3>指数距历史高点 · 分批买入区间</h3>
+    <div class="tscroll"><table class="ih"><thead><tr><th scope="col">指数</th><th scope="col" class="n">最新</th><th scope="col" class="n">距历史高点</th><th scope="col" class="n">本轮最深</th><th scope="col">区间</th><th scope="col" class="n">近 1 月</th><th scope="col" class="n">近 3 月</th><th scope="col">200 日均线</th></tr></thead><tbody id="rgIdx"></tbody></table></div>
+    <h3>历史检验：第一次跌到距历史高点 X% 时买入，之后的指数涨跌</h3>
+    <div class="tscroll"><table class="ih"><thead><tr><th scope="col">指数 · 跌幅</th><th scope="col" class="n">次数</th><th scope="col" class="n">3 个月</th><th scope="col" class="n">6 个月</th><th scope="col" class="n">12 个月</th><th scope="col" class="n">12 个月上涨次数</th><th scope="col" class="n">之后 1 年内再跌（中位 / 最差）</th></tr></thead><tbody id="rgDd"></tbody></table></div>
+    <h3>板块相对强弱（相对 SPY，百分点）</h3>
+    <div class="tscroll"><table class="ih"><thead><tr><th scope="col">板块 ETF</th><th scope="col" class="n">近 1 月</th><th scope="col" class="n">近 3 月</th><th scope="col" class="n">近 6 月</th><th scope="col" class="n">相对 SPY 1 月</th><th scope="col" class="n">相对 SPY 3 月</th><th scope="col" class="n">相对 SPY 6 月</th><th scope="col">200 日均线</th><th scope="col" class="n">距 1 年高点</th></tr></thead><tbody id="rgSec"></tbody></table></div>
+    <div id="rgPead" style="margin-top:14px"></div>
+    <p class="note" id="rgNote"></p>
+  </section>
 
   <!-- ⓪ market-wide heat -->
   <section id="s0">
@@ -831,7 +845,7 @@ function jumpCompany(sector, ticker, kind) {
 }
 
 // ---------- left sidebar: sections, sectors (with counts) and the step links of the active sector
-const SECTS = [["sChg", "本周变化", 0], ["s0", "总览 · 全市场热度", 0], ["s4", "1.1 新兴机会", 1], ["s3", "1.2 龙头分析", 1], ["sX", "2.1 成长 × 低估", 0],
+const SECTS = [["sChg", "本周变化", 0], ["sRg", "总览 · 市场状态", 0], ["s0", "总览 · 全市场热度", 0], ["s4", "1.1 新兴机会", 1], ["s3", "1.2 龙头分析", 1], ["sX", "2.1 成长 × 低估", 0],
   ["sVu", "2.2 价值 × 低估", 0], ["sLk", "全市场速查", 0], ["sDcf", "估值参数", 0], ["sBk", "对比池", 0], ["sLdg", "估值台账", 0], ["sOv", "海外对照", 0],
   ["sPeg", "附录 · PEG 筛选", 0], ["s1", "附录 · 行业总览", 1], ["s2", "附录 · 细分拆解", 1], ["s5", "附录 · 机会清单", 1], ["s6", "数据与方法", 1]];
 const SCNT = D.entries.reduce((a, e) => (a[e.sector] = (a[e.sector] || 0) + 1, a), {});
@@ -1114,6 +1128,64 @@ function ovPos(x) {
   const tip = `52 周区间 ${num(lo, 2)} ~ ${num(hi, 2)}；最新价 ${num(p, 2)}，位于区间 ${v}%。只说明位置，不代表低估或高估`;
   return `<span data-tip="${esc(tip)}" style="display:inline-flex;align-items:center;gap:6px"><svg viewBox="0 0 90 12" width="90" height="12" role="img" aria-label="52 周位置 ${v}%">` +
     `<line x1="3" x2="87" y1="6" y2="6" stroke="#2a3038" stroke-width="4" stroke-linecap="round"/><circle cx="${X(Math.min(hi, Math.max(lo, p)))}" cy="6" r="3.5" fill="#37c6e0"/></svg><b>${v}%</b></span>`;
+}
+// ---------- 市场状态 (radar/regime.py): prices, yields, VIX, dollar, sector ETFs. Display only, never in any score.
+function renderRg() {
+  const G = D.regime;
+  if (!G || !G.index) { $("rgLead").innerHTML = '<span class="warn">还没有市场状态数据：运行 <code>python -m radar regime</code> 后重新构建。</span>'; return; }
+  const sg = v => v == null ? "—" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}%`;
+  const pp = (v, d = 2) => v == null ? "—" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(d)}`;
+  const cls = v => v == null ? "" : v > 0 ? "pos" : v < 0 ? "neg" : "";
+  const Z = (G.rules || {}).zones || [10, 20, 30];
+  const ZONE = ["未进入分批区间（距高点 < " + Z[0] + "%）", `第 1 档（−${Z[0]}% ~ −${Z[1]}%）`, `第 2 档（−${Z[1]}% ~ −${Z[2]}%）`, `第 3 档（≤ −${Z[2]}%）`];
+  const IX = Object.entries(G.index), sp = (G.index["^GSPC"] || {}), nd = (G.index["^NDX"] || {});
+  const R = G.rates || {}, V = G.vix || {}, DX = G.dollar || {};
+  $("rgLead").innerHTML = `数据截至 ${esc((sp.last || [])[0] || "—")}（Yahoo 收盘价，抓取 ${esc((G.fetched_at || "").replace("T", " "))}）。标普 500 距历史高点 <b>${sg(sp.off_ath)}</b>，纳斯达克 100 <b>${sg(nd.off_ath)}</b>。
+    这里只描述现在所处的位置和历史上类似位置之后发生过什么，不预测涨跌；政治、选举、关税等事件不在数据里，也不做判断。`;
+  const kpi = (t, v, s) => `<div class="card"><div class="label">${t}</div><div class="kpi">${v}</div><div class="small">${s}</div></div>`;
+  $("rgKpis").innerHTML = [
+    kpi("VIX 恐慌指数", esc(num((V.last || [])[1], 1)), `近 10 年分位 ${esc(num(V.pct10y, 0))}%（中位数 ${esc(num(V.median10y, 1))}）· 近 1 月 ${pp(V.chg1m, 1)}`),
+    kpi("10 年期国债", `${esc(num(((R["^TNX"] || {}).last || [])[1], 2))}%`, `近 1 月 ${pp((R["^TNX"] || {}).chg1m)}pt · 近 3 月 ${pp((R["^TNX"] || {}).chg3m)}pt`),
+    kpi("13 周国库券", `${esc(num(((R["^IRX"] || {}).last || [])[1], 2))}%`, `近 3 月 ${pp((R["^IRX"] || {}).chg3m)}pt（短端反映加息 / 降息预期）`),
+    kpi("10 年 − 13 周利差", `${pp(R.spread_10y_3m)}pt`, R.spread_10y_3m != null && R.spread_10y_3m < 0 ? "倒挂：长端低于短端" : "未倒挂"),
+    kpi("美元指数", esc(num((DX.last || [])[1], 2)), `近 3 月 ${sg(DX.r3m)} · 1 年分位 ${esc(num(DX.pct1y, 0))}%`)].join("");
+  const ma = v => v == null ? "—" : v ? '<span class="pos">在均线上方</span>' : '<span class="neg">在均线下方</span>';
+  const br = G.breadth || {};
+  $("rgIdx").innerHTML = IX.map(([s, x]) => `<tr><td>${esc(x.name)} <span class="small">${esc(s)}</span></td><td class="n">${esc(num(x.last[1], 1))}</td>
+      <td class="n ${cls(x.off_ath)}">${sg(x.off_ath)}<div class="small">高点 ${esc(x.ath[0])}</div></td><td class="n">${sg(x.episode_low_off)}<div class="small">${esc(x.episode_low[0])}</div></td>
+      <td class="small">${esc(ZONE[x.zone] || "—")}</td><td class="n ${cls(x.r1m)}">${sg(x.r1m)}</td><td class="n ${cls(x.r3m)}">${sg(x.r3m)}</td><td>${ma(x.above_ma200)}</td></tr>`).join("")
+    + Object.entries(br).map(([s, x]) => `<tr><td>${esc(x.name)} <span class="small">${esc(s)}</span></td><td class="n">${esc(num(x.last[1], 1))}</td><td class="n">${sg(x.off_hi)}<div class="small">距 1 年高点</div></td><td class="n">—</td>
+      <td class="small">相对 SPY：1 月 ${pp(x.rel1m, 1)}pt · 3 月 ${pp(x.rel3m, 1)}pt</td><td class="n ${cls(x.r1m)}">${sg(x.r1m)}</td><td class="n ${cls(x.r3m)}">${sg(x.r3m)}</td><td>—</td></tr>`).join("");
+  const ev = (x, k) => x ? `${sg(x.mean)}<div class="small">中位 ${sg(x.median)}</div>` : "—";
+  $("rgDd").innerHTML = IX.map(([s, x]) => { const A = x.any_day || {};
+    return x.events.map(e => `<tr><td>${esc(x.name)} · −${e.thr}%</td><td class="n">${e.n}</td><td class="n">${ev(e["3m"])}</td><td class="n">${ev(e["6m"])}</td><td class="n">${ev(e["1y"])}</td>
+      <td class="n">${e["1y"] ? `${e["1y"].pos} / ${e["1y"].n}` : "—"}</td><td class="n">${e.further ? `${sg(e.further.median)} / ${sg(e.further.worst)}` : "—"}</td></tr>`).join("")
+      + `<tr><td class="small">${esc(x.name)} · 任意一天买入（对照）</td><td class="n">—</td><td class="n">${sg((A["3m"] || {}).mean)}</td><td class="n">${sg((A["6m"] || {}).mean)}</td><td class="n">${sg((A["1y"] || {}).mean)}</td>
+      <td class="n">${A["1y"] ? num(A["1y"].pos * 100, 0) + "%" : "—"}</td><td class="n">—</td></tr>`; }).join("");
+  const S = (G.sectors || []).slice().sort((a, b) => (b.rel3m ?? -999) - (a.rel3m ?? -999));
+  $("rgSec").innerHTML = S.map(x => `<tr><td>${esc(x.name)} <span class="small">${esc(x.sym)}</span></td><td class="n ${cls(x.r1m)}">${sg(x.r1m)}</td><td class="n ${cls(x.r3m)}">${sg(x.r3m)}</td><td class="n ${cls(x.r6m)}">${sg(x.r6m)}</td>
+      <td class="n ${cls(x.rel1m)}">${pp(x.rel1m, 1)}</td><td class="n ${cls(x.rel3m)}">${pp(x.rel3m, 1)}</td><td class="n ${cls(x.rel6m)}">${pp(x.rel6m, 1)}</td><td>${ma(x.above_ma200)}</td><td class="n">${sg(x.off_hi)}</td></tr>`).join("");
+  renderPead();
+  $("rgNote").innerHTML = `分批区间只是把"距历史高点多远"分成几档，方便事先定好每档买多少；不是买入信号。历史检验：每段下跌只计第一次跌到该幅度的那一天（创新高后重新计数），只算指数价格、不含分红；标普从 1950 年、纳指从 1986 年起，样本少（几次到几十次），单次结果差别很大。
+    "之后 1 年内再跌"= 买入后 252 个交易日内的最低点相对买入价，说明第一次跌够往往不是底部。板块强弱只说明资金最近流向哪里，不说明之后还会不会继续。不是买卖建议。`;
+}
+// 历史检验: revenue acceleration after the filing deadline (radar/pead.py)
+function renderPead() {
+  const P = D.pead;
+  if (!P || !P.summary) { $("rgPead").innerHTML = `<div class="small muted">还没有"营收加速后买入"的历史检验（python -m radar pead）。</div>`; return; }
+  const sg = v => v == null ? "—" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v * 100).toFixed(1)}%`;
+  const S = P.summary, PR = P.pairs || {}, Q = P.quarters || [];
+  const row = (g, t) => { const s = S[g]; if (!s) return ""; const a = s["63"] || {}, b = s["126"] || {};
+    return `<tr><td>${esc(t)}</td><td class="n">${esc(num(s.n_per_q, 0))}</td><td class="n">${sg(a.mean)}</td><td class="n">${sg(b.mean)}</td><td class="n">${b.qpos ?? "—"} / ${b.nq ?? "—"}</td><td class="n">${b.t ?? "—"}</td><td class="n">${b.hit != null ? num(b.hit * 100, 0) + "%" : "—"}</td></tr>`; };
+  const pr = (k, t) => { const a = PR[k + "@63"], b = PR[k + "@126"]; if (!a && !b) return "";
+    return `<tr><td>${esc(t)}</td><td class="n">${sg((a || {}).mean)}</td><td class="n">${(a || {}).pos ?? "—"} / ${(a || {}).n ?? "—"}</td><td class="n">${sg((b || {}).mean)}</td><td class="n">${(b || {}).pos ?? "—"} / ${(b || {}).n ?? "—"}</td><td class="n">${(b || {}).t ?? "—"}</td></tr>`; };
+  const L = (P.rules || {}).labels || {};
+  $("rgPead").innerHTML = `<h3 style="margin:0 0 6px">历史检验：季报出来后"营收加速"的公司，之后是否跑赢 <span class="tier">${esc(Q[0] || "")} ~ ${esc(Q[Q.length - 1] || "")}，${Q.length} 个季度，${esc(P.n_tickers ?? "—")} 只股票；和同期同市值五分位的股票比</span></h3>
+    <div class="tscroll"><table class="ih"><thead><tr><th scope="col">分组</th><th scope="col" class="n">每季家数</th><th scope="col" class="n">3 个月超额</th><th scope="col" class="n">6 个月超额</th><th scope="col" class="n">6 个月为正的季度</th><th scope="col" class="n">t 值</th><th scope="col" class="n">个股跑赢比例</th></tr></thead>
+    <tbody>${Object.keys(S).map(g => row(g, L[g] || g)).join("")}</tbody></table></div>
+    <div class="tscroll" style="margin-top:8px"><table class="ih"><thead><tr><th scope="col">逐季相减</th><th scope="col" class="n">3 个月差</th><th scope="col" class="n">为正</th><th scope="col" class="n">6 个月差</th><th scope="col" class="n">为正</th><th scope="col" class="n">t 值</th></tr></thead>
+    <tbody>${Object.keys(PR).filter(k => k.endsWith("@126")).map(k => k.slice(0, -4)).map(k => pr(k, (L[k.split("-")[0]] || k.split("-")[0]) + " − " + (L[k.split("-")[1]] || k.split("-")[1]))).join("")}</tbody></table></div>
+    <div class="small muted">${esc((P.rules || {}).note || "")}</div>`;
 }
 function renderOv() {
   const O = D.overseas;
@@ -1660,7 +1732,7 @@ $("bkCsv").onclick = () => {
 };
 addEventListener("storage", ev => { if (ev.key === BKKEY) { bkLoad(); bkRenderW(); bkRender(); bkSync(); } });   // another tab changed the basket
 bkLoad(); bkRenderW();
-lkLead(); renderVc(); renderOv(); setTimeout(renderX, 0); setTimeout(renderVu, 0);   // after the basket state exists; renderX needs the DCF engine defined further down (the value-channel table carries ＋对比 buttons)
+lkLead(); renderVc(); renderOv(); renderRg(); setTimeout(renderX, 0); setTimeout(renderVu, 0);   // after the basket state exists; renderX needs the DCF engine defined further down (the value-channel table carries ＋对比 buttons)
 
 // ---------- ① overview
 function renderOverview() {
