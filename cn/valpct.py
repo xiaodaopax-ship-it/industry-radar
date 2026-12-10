@@ -132,11 +132,40 @@ def fetch():
         time.sleep(RULES["sleep"])
         if i % 100 == 0:
             log(f"  valpct {i}/{len(codes)} ok={len(items)} failed={len(fails)}")
+    # 参考价格区间 (cn/refprice.py) needs the 5-year PE store for EVERY 新兴筛选 row, including the rows whose
+    # percentile came from a card or the snapshot shortlist (no store file yet): build / refresh it (incremental)
+    scr = [r["code"] for r in res["screen"]]
+    lim = (dt.date.fromisoformat(qd) - dt.timedelta(days=7)).isoformat()
+    need = []
+    for c in scr:
+        p_ = os.path.join(HDIR, f"{c}.json")
+        try:
+            with open(p_, encoding="utf-8") as f:
+                last_d = (json.load(f) or [[""]])[-1][0]
+        except (OSError, ValueError, IndexError):
+            last_d = ""
+        if last_d < lim:
+            need.append(c)
+    log(f"  pe store: {len(scr) - len(need)}/{len(scr)} screen rows current, refreshing {len(need)}")
+    for i, c in enumerate(need, 1):
+        if not history(c, qd):
+            fails.append(c)
+        time.sleep(RULES["sleep"])
+        if i % 100 == 0:
+            log(f"  pe store {i}/{len(need)}")
+    # TTM 扣非 (market-wide, 1-3 requests per page set) for the reference price ranges
+    try:
+        from .refprice import fetch_ded
+        ded = fetch_ded(snap["periods"]["latest"])
+        log(f"  ded TTM: {len(ded['items'])} codes from {ded['dates']} ok={ded['ok']}")
+    except Exception as e:  # noqa: BLE001
+        ded = None
+        log(f"  WARNING: ded TTM skipped ({type(e).__name__}: {e})")
     t0 = dt.datetime.now(em.CST)
     path = os.path.join(DATA_DIR, f"valpct_{t0.strftime('%Y%m%d_%H%M%S')}.json")
     with open(path + ".tmp", "w", encoding="utf-8") as f:
         json.dump({"fetched_at": t0.strftime("%Y-%m-%d %H:%M"), "as_of": qd, "snap": os.path.basename(sp), "rules": RULES,
-                   "requested": len(codes), "items": items, "failed": fails, "http": dict(em.STATS)}, f, ensure_ascii=False)
+                   "requested": len(codes), "items": items, "failed": fails, "ded": ded, "http": dict(em.STATS)}, f, ensure_ascii=False)
     os.replace(path + ".tmp", path)
     log(f"saved {os.path.relpath(path, em.ROOT)}: ok={len(items)}/{len(codes)} failed={len(fails)}")
     return path if len(items) >= 0.9 * len(codes) else None

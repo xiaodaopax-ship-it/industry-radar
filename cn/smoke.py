@@ -477,6 +477,7 @@ def main():
     print("\n[p] full-market lookup (cn/build.py full_lookup) and value channel (cn/quality.py)")
     lookup_value_checks()
     dividend_checks()
+    refprice_checks()
 
     print("\n[robustness] failure handling")
     bad = em.financials("1900-01-01")
@@ -737,6 +738,24 @@ def lookup_value_checks():
           not bad and ranks == list(range(1, V["n_ranked"] + 1)) and all(not r.get("rank") for r in V["rows"] if r["cyclical"])
           and len(V["why"]) == len(snap["quotes"]) and sum(1 for w in V["why"].values() if w == "") == V["n_pass"],
           f"file={os.path.basename(qp)} pass={V['n_pass']} ranked={V['n_ranked']} bad={bad[:5]}")
+
+
+def refprice_checks():
+    """参考价格区间: synthetic PE history -> zones = eps x own quantiles; flags for distorted history, one-offs, losses."""
+    from . import refprice as RP
+    orig = RP.pe_hist
+    try:
+        RP.pe_hist = lambda code: [10.0 + (i % 11) for i in range(1000)]          # PE 10..20, evenly spread
+        x = RP.compute({"code": "T", "price": 12.0, "industry": "X", "np_yoy": 20}, 1e8, (1e8, 1.05e8), set())
+        ok1 = x and abs(x["eps"] - 1.0) < 1e-9 and abs(x["z"][2] - 15.0) < 1e-9 and x["w"] == "low" and not x["f"]
+        RP.pe_hist = lambda code: [-5.0] * 300 + [15.0] * 700                     # 30% of the days loss-making
+        y = RP.compute({"code": "T", "price": 12.0, "industry": "X", "np_yoy": 150}, 1e8, (1e8, 2e8), set())
+        ok2 = y and {"hist", "nonrec", "spike"} <= set(y["f"])
+        z = RP.compute({"code": "T", "price": 12.0}, 1e8, (-1e7, 1e7), set())
+        ok3 = z == {"f": ["lossd"]}
+    finally:
+        RP.pe_hist = orig
+    check("refprice: zones = 扣非 EPS x own PE quantiles; flags hist / nonrec / spike / lossd", bool(ok1 and ok2 and ok3), f"{x} | {y} | {z}")
 
 
 def dividend_checks():

@@ -605,7 +605,7 @@
       <span class="small" id="xCnt" role="status" aria-live="polite"></span>
     </div>
     <div class="tscroll"><table><thead><tr><th scope="col">代码 · 名称</th><th scope="col">行业 · 标签</th><th scope="col">价值通道</th><th scope="col" class="n">ROE 中位数</th><th scope="col" class="n">FCF 收益率 / 股息率</th>
-      <th scope="col" class="n">营收同比（新兴筛选口径）</th><th scope="col" class="n">Base 估值 vs 现价</th><th scope="col" class="n">现价隐含增速 vs 历史</th><th scope="col">机构动向</th><th scope="col">提示</th><th scope="col">对比</th></tr></thead><tbody id="xBody"></tbody></table></div>
+      <th scope="col" class="n">营收同比（新兴筛选口径）</th><th scope="col" class="n">Base 估值 vs 现价</th><th scope="col" class="n">现价隐含增速 vs 历史</th><th scope="col">参考价格区间</th><th scope="col">机构动向</th><th scope="col">提示</th><th scope="col">对比</th></tr></thead><tbody id="xBody"></tbody></table></div>
     <p class="note" id="xNote"></p>
   </section>
 
@@ -979,6 +979,7 @@ function renderScreen() {
     {k: "np_yoy", t: "净利同比", n: 1, f: r => pc(r.np_yoy)},
     {k: "price", t: "股价", n: 1, f: r => priceCell(r)},
     {k: "pos52", t: "52 周位置", n: 1, cls: "nw", f: r => miniRange(r, r)},
+    {k: "ref", t: "参考价格区间", cls: "nw", v: r => refSort(r), f: r => refCell(r)},
     {k: "inst", t: "机构动向", cls: "nw", v: instSort, f: r => instBadges(r)},
     ...GATES.map(([k, t]) => ({k: "g_" + k, t, v: r => ({warn: 0, ok: 1, na: 2})[r.gates[k].s], g: 1, f: r => gateCell(r.gates[k])})),
     {k: "warn_n", t: "⚠ 数", n: 1, f: r => esc(r.warn_n)},
@@ -1036,6 +1037,7 @@ function renderPriority() {
     {k: "peg", t: "PEG（参考）", n: 1, v: p => CARDS[p.code]?.peg?.value ?? null, f: p => pegCell(CARDS[p.code]?.peg)},
     {k: "price", t: "股价", n: 1, v: p => BYCODE[p.code].price, f: p => priceCell(BYCODE[p.code])},
     {k: "pos52", t: "52 周位置", n: 1, cls: "nw", v: p => BYCODE[p.code].pos52, f: p => miniRange(BYCODE[p.code], BYCODE[p.code])},
+    {k: "ref", t: "参考价格区间", cls: "nw", v: p => refSort(BYCODE[p.code]), f: p => refCell(BYCODE[p.code])},
     {k: "label", t: "标签", v: p => BYCODE[p.code].label, f: p => `<span class="tag lb-${esc(BYCODE[p.code].label)}">${esc(lbT(BYCODE[p.code].label))}</span>`},
     {k: "fc", t: "业绩预告", nosort: 1, f: p => gateCell(BYCODE[p.code].gates.fc)},
     {k: "why", t: "标签原因", nosort: 1, cls: "why", f: p => `<span class="small">${esc(BYCODE[p.code].reasons.join("；"))}</span>`},
@@ -1066,6 +1068,11 @@ function renderMethod() {
     ["监管类公告（全部抓取 / 计入命中）", `${c.regulatory_rows} / ${c.reg_hit_rows}`],
     ["解禁窗口", (D.unlock_window || []).join(" ~ ")],
     ["监管标题检索窗口", (D.reg_window || []).join(" ~ ")],
+    ["参考价格区间（新兴筛选、研究优先级、成长 × 低估；只展示）", RFM.ok
+      ? `${RFM.with_range} / ${RFM.rows} 家有区间（扣非 TTM 截至 ${esc(RFM.period || "—")}）。区间 = 近 12 个月扣非每股 × 公司自己近 5 年 PE 的 10% / 20% / 50% / 80% 分位；` +
+        `标注：历史失真（≥ ${num((RFM.rules?.hist_bad_share ?? 0.2) * 100, 0)}% 交易日 PE ≤ 0 或 > ${RFM.rules?.pe_cap ?? 100}）、历史短、一次性收益（扣非 / 净利 < ${RFM.rules?.nonrec_min ?? 0.7}）、` +
+        `周期 / 毛利跳升（> ${RFM.rules?.gm_jump_pp ?? 8}pt）、利润暴增（净利同比 > ${RFM.rules?.spike_np_yoy ?? 100}%）、远低于区间（现价 < 下沿 × ${RFM.rules?.far_ratio ?? 0.7}）、扣非亏损、现金流偏低（现金流估值基准 < 低估值区下沿 × 0.7）。不参与任何评分`
+      : "本周没有可用的扣非 TTM（python -m cn valpct），不显示"],
     ["5 年 PE / PB 分位覆盖（新兴筛选，用于估值分位门禁和标签）", `${D.screen.filter(r => r.pe_pct != null || r.pb_pct != null).length} / ${D.screen.length}（估值短名单随快照抓取，其余来自 python -m cn valpct，只在和快照同一行情日时使用）`],
     ["股价 / 52 周区间覆盖（新兴筛选）", RM.file ? `${RM.n_price} / ${RM.n_range} / ${RM.n_screen}（${RM.file}，${RM.window_start} ~ ${RM.as_of}${RM.complete === false ? "，未抓完" : ""}）` : `${RM.n_price ?? 0} / 0 / ${RM.n_screen ?? 0}（未抓取区间）`],
     ["机构动向（新兴筛选中 " + instLast + " 有前十大流通股东名单 / 北向在前十）", IM.file ? `${IM.n_reported_screen} / ${D.screen.filter(r => r.inst && r.inst.hkscc && r.inst.hkscc.il).length} / ${D.screen.length}（${IM.file}）` : "未抓取"],
@@ -1236,6 +1243,46 @@ function renderInstX() {
       return `<td class="n">${btn(q.key, s, "偏价值", a)} <span class="small muted">/ 全部 ${b ? btn(q.key, s, "", b) : 0}</span></td>`; }).join("")}</tr>`).join("")}</tbody></table></div>
     <div class="small muted">每格 = 新兴筛选中「基本面支撑」公司数 / 新兴筛选全部 ${D.screen.length} 家中的公司数，点数字在新兴筛选里套用对应筛选。基本面支撑共 ${val.length} 家。${esc(INST_CAVEAT)}</div>`;
   $("instX").querySelectorAll("button[data-ix]").forEach(b => b.onclick = () => { const [k, s, lb] = b.dataset.ix.split("|"); setInstFilter(k, s, lb); });
+}
+// ---------- 参考价格区间 (cn/refprice.py): 扣非 EPS (TTM) x the company's own 5-year PE quantiles. Display only: never in
+// the 研究优先级 score, the label, the ⚠ count or the 对比池 score. The DCF comparison uses the live 估值参数.
+const RFM = D.ref_meta || {};
+const REF_W = {below_low: ["低于历史低估值区", "pos", 0], low: ["在历史低估值区", "pos", 1], mid_low: ["低估值区 ~ 中位", "", 2],
+  above_mid: ["高于历史中位", "warn", 3], high: ["高于历史 80% 分位", "neg", 4]};
+const REF_F = {hist: "历史 PE 失真：近 5 年 ≥ 20% 的交易日 PE ≤ 0 或 > 100（亏损 / 微利年份抬高了分位），区间偏高，不宜直接用",
+  short: "PE 历史不足 2 年，分位参考意义小", nonrec: "扣非 / 归母净利 < 0.7：报表利润依赖一次性收益，报表 PE 偏低",
+  cyc: "周期行业或毛利率同比大升 > 8pt：利润可能处在周期高位，按当期利润算的区间偏高",
+  lossd: "近 12 个月扣非 ≤ 0：不计算区间",
+  spike: "年初至今归母净利同比 > +100%：利润暴增（周期高点或低基数），按当期利润算的区间大概率偏高",
+  far: "现价不到区间下沿的 70%：多半是利润涨得比股价快很多，或过去微利年份把 PE 抬高了，区间暂时不能当锚，先核实",
+  dcf: "现金流估值（当前估值参数的基准情景）低于区间下沿的 70%：利润没有变成足够的自由现金流，PE 区间可能偏高，先核实现金流"};
+function refOf(r) {
+  const x = r && r.ref;
+  if (!x) return null;
+  const f = (x.f || []).slice();
+  let dcf = null;
+  if (x.z && BYCODE[r.code]) { try { const o = dcfOf(r.code); if (o && o.status === "ok") { dcf = [o.sc.bear.vps, o.sc.base.vps];
+    // flag only the case where cash flow says "much lower" (thin / negative FCF behind the earnings); with China's low
+    // risk-free rate the scenario values are systematically above PE-based ranges, so "DCF higher" is not informative
+    if (dcf[1] < x.z[0] * 0.7) f.push("dcf"); } } catch (e) { /* DCF engine not ready */ } }
+  return {...x, f, dcf};
+}
+const refSort = r => { const x = r && r.ref; return x && x.w ? REF_W[x.w][2] + ((x.f || []).length ? 0.5 : 0) : null; };
+function refCell(r) {
+  const x = refOf(r);
+  if (!RFM.ok) return '<span class="na" title="本周没有扣非 TTM 数据">—</span>';
+  if (!x) return '<span class="na">—</span>';
+  const fl = x.f.map(k => `<span class="tag t-warn" title="${esc(REF_F[k] || k)}">${esc({hist: "历史失真", short: "历史短", nonrec: "一次性收益", cyc: "周期/毛利跳升", lossd: "扣非亏损", spike: "利润暴增", far: "远低于区间", dcf: "现金流偏低"}[k] || k)}</span>`).join(" ");
+  if (!x.z) return fl || '<span class="na">—</span>';
+  const W = REF_W[x.w], p = num(r.price, 2);
+  const tip = [`<b>参考价格区间（扣非 EPS × 自身 5 年 PE 分位）</b>`, `扣非每股（TTM）${esc(num(x.eps, 3))} 元 · 现价 ${esc(p)} 元 = 扣非 PE ${esc(num(x.pe_ded, 1))} 倍`,
+    `历史低估值区（PE 10%–20% 分位 ${esc(num(x.pq[0], 1))}–${esc(num(x.pq[1], 1))} 倍）：<b>${esc(num(x.z[0], 2))} – ${esc(num(x.z[1], 2))} 元</b>`,
+    `历史中位（50% 分位 ${esc(num(x.pq[2], 1))} 倍）：${esc(num(x.z[2], 2))} 元 · 80% 分位（${esc(num(x.pq[3], 1))} 倍）：${esc(num(x.z[3], 2))} 元`,
+    x.dcf ? `现金流估值（当前估值参数）悲观 / 基准：${esc(num(x.dcf[0], 2))} / ${esc(num(x.dcf[1], 2))} 元` : "现金流估值：不适用",
+    ...x.f.map(k => `⚠ ${esc(REF_F[k] || k)}`),
+    `<i>只描述现价相对这家公司自己历史估值的位置，不是目标价，不是买卖建议；利润变化后区间会跟着变。</i>`].join("<br>");
+  return `<span data-tip="${esc(tip)}"><span class="tag ${W[1] === "pos" ? "t-acc" : W[1] === "neg" ? "t-warn" : ""}">${esc(W[0])}</span>
+    <div class="small">${esc(num(x.z[0], 2))}–${esc(num(x.z[1], 2))} · 中位 ${esc(num(x.z[2], 2))}</div></span>${fl ? "<div>" + fl + "</div>" : ""}`;
 }
 // 代码 · 名称 cell: code on one line, the name below it (never split across lines)
 const coName = (codeHtml, name) => `<span class="co">${codeHtml}<span class="co-n">${esc(name)}</span></span>`;
@@ -3070,8 +3117,8 @@ function renderX() {
       <td class="small">${v.rank ? `第 ${v.rank} / ${VC.n_ranked}，得分 ${num(v.score, 1)}` : "周期不排名"}</td>
       <td class="n">${vcP(v.roe_med)}</td><td class="n">${vcP(v.fcfy)}<div class="small">股息 ${vcP(v.dy)}</div></td><td class="n">${pc(s.rev_yoy, 1)}</td>
       <td class="n">${dcfVs(x.gap)}<div class="small">${num(x.o.sc.base.vps, 2)} 元</div></td>
-      <td class="n">${v.ig != null ? `${vcP(v.ig)}<div class="small">历史 ${vcP(v.cagr)}</div>` : "—"}</td><td class="nw">${instBadges(s, 2)}</td><td>${flags(x)}</td><td>${bkCtl(v.code)}</td></tr>`; }).join("")
-    || `<tr><td colspan="11" class="small">没有符合条件的公司（可以降低比例或放宽排除项）</td></tr>`;
+      <td class="n">${v.ig != null ? `${vcP(v.ig)}<div class="small">历史 ${vcP(v.cagr)}</div>` : "—"}</td><td class="nw">${refCell(s)}</td><td class="nw">${instBadges(s, 2)}</td><td>${flags(x)}</td><td>${bkCtl(v.code)}</td></tr>`; }).join("")
+    || `<tr><td colspan="12" class="small">没有符合条件的公司（可以降低比例或放宽排除项）</td></tr>`;
   $("xCnt").textContent = `${L.length} 家`;
   $("xNote").innerHTML = `“Base 估值”是情景参考，不是目标价：对折现率、永续增速和利润率口径很敏感，换参数结论就会变；差距越大越要先查原因。点代码打开评估卡或在新兴筛选中定位。三者交集只是缩小研究范围，规则没有回测，不是买卖建议；不进入 研究优先级排序、标签、⚠ 数和对比池评分。`;
   bkSync();

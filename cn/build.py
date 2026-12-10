@@ -691,6 +691,21 @@ def build(path=None):
     hdoc, hpath = hmod.load_latest()
     hmod.attach(res["screen"] + res["extra_rows"], hdoc)
     payload["inst_meta"] = hmod.meta(hdoc, hpath, res["screen"])
+    # 参考价格区间 (cn/refprice.py): 扣非 EPS x own 5-year PE quantiles + anomaly flags; display only, after all scoring.
+    # Uses the valpct file only when its 扣非 period matches this snapshot's report period.
+    try:
+        from . import refprice as rpmod, valpct as vpmod_
+        vpd_ = vpmod_.latest() or {}
+        if ((vpd_.get("ded") or {}).get("period") or "") != snap["periods"]["latest"]:
+            log(f"reference prices: skipped (valpct 扣非 period {(vpd_.get('ded') or {}).get('period')} != {snap['periods']['latest']})")
+            payload["ref_meta"] = {"ok": False}
+        else:
+            rc = rpmod.attach(res["screen"], {q["code"]: q for q in snap["quotes"]}, vpd_, set(RULES["cyclical_industries"]))
+            payload["ref_meta"] = {"ok": True, "rules": rpmod.REF_RULES, "valpct": vpd_.get("fetched_at"), **rc}
+            log(f"reference prices: {rc['with_range']}/{rc['rows']} rows with a range (扣非 period {rc['period']}, no 扣非 {rc['no_ded']})")
+    except Exception as e:  # noqa: BLE001
+        log(f"WARNING: reference prices skipped ({type(e).__name__}: {e})")
+        payload["ref_meta"] = {"ok": False}
     payload["cards"] = cardmod.card_payload(snap, res, cdoc, RULES)
     for c in payload["cards"]:
         c["inst"] = {k: hmod.compact(v) for k, v in hmod.derive_code(hdoc, c["code"]).items()}
