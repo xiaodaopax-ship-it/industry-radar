@@ -764,6 +764,29 @@ def build(path=None):
     except Exception as e:  # noqa: BLE001
         log(f"WARNING: value channel skipped ({type(e).__name__}: {e})")
         payload["value"] = {"file": None}
+    # 季报体检 (cn/qcheck.py): display + 逐层筛选 only, never in any score / label / rank. 新兴筛选, extra card rows and the
+    # value-channel rows (value rows outside ② take the ⚠ count of their extra card row when there is one)
+    try:
+        from . import qcheck as qcmod
+        qcd = qcmod.latest()
+        Qd = {q["code"]: q for q in snap["quotes"]}
+        cyc_ = set(RULES["cyclical_industries"])
+        c1 = qcmod.attach(res["screen"] + res["extra_rows"], qcd, Qd, snap["periods"]["latest"], cyc_)
+        if c1 is None:
+            payload["qc_meta"] = {"ok": False, "file_latest": (qcd or {}).get("latest")}
+            log(f"qcheck: skipped (file period {(qcd or {}).get('latest')} != {snap['periods']['latest']})")
+        else:
+            wn = {r["code"]: r.get("warn_n") for r in res["screen"] + res["extra_rows"]}
+            vrows = (payload.get("value") or {}).get("rows") or []
+            for r in vrows:
+                r["warn_n"] = r.get("warn_n", wn.get(r["code"]))
+            c2 = qcmod.attach(vrows, qcd, Qd, snap["periods"]["latest"], cyc_)
+            payload["qc_meta"] = {"ok": True, "fetched_at": qcd.get("fetched_at"), "latest": qcd.get("latest"), "rules": qcmod.QC_RULES,
+                                  "points": qcmod.QC_POINTS, "screen": {str(k): v for k, v in c1.items()}}
+            log(f"qcheck: screen+extra tiers {c1}; value rows {c2}")
+    except Exception as e:  # noqa: BLE001
+        log(f"WARNING: qcheck skipped ({type(e).__name__}: {e})")
+        payload["qc_meta"] = {"ok": False}
     # 估值台账 (default-parameter valuation history, display only): written by `python -m cn ledger`, embedded compactly.
     # Optional: the page works without it (a later step owns cn/ledger.py)
     try:

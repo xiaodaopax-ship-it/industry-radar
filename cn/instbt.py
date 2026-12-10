@@ -123,7 +123,7 @@ def holders_period(p):
 def growth_period(p):
     """{code: (revenue_yoy_pct, revenue, notice_date, parent_np, np_yoy_pct, ocf)} at report date p (YTD):
     业绩报表 RPT_LICO_FN_CPD + 现金流量表摘要 RPT_DMSK_FN_CASHFLOW (NETCASH_OPERATE)."""
-    rows, ok = em.dc_report("RPT_LICO_FN_CPD", "SECURITY_CODE,REPORTDATE,NOTICE_DATE,YSTZ,TOTAL_OPERATE_INCOME,PARENT_NETPROFIT,SJLTZ",
+    rows, ok = em.dc_report("RPT_LICO_FN_CPD", "SECURITY_CODE,REPORTDATE,NOTICE_DATE,YSTZ,TOTAL_OPERATE_INCOME,PARENT_NETPROFIT,SJLTZ,XSMLL",
                             f"(REPORTDATE='{p}')(SECURITY_TYPE_CODE=\"058001001\")", "SECURITY_CODE", "1", ttl=BT_RULES["ttl"],
                             label=f"instbt/cpd {p}")
     cf, ok2 = em.dc_report("RPT_DMSK_FN_CASHFLOW", "SECURITY_CODE,REPORT_DATE,NETCASH_OPERATE", f"(REPORT_DATE='{p}')",
@@ -132,13 +132,17 @@ def growth_period(p):
     for r in cf:
         if em.is_a_code(r.get("SECURITY_CODE")):
             ocf[r["SECURITY_CODE"]] = em.num(r.get("NETCASH_OPERATE"))
+    dd, ok3 = em.dc_report("RPT_DMSK_FN_INCOME", "SECURITY_CODE,REPORT_DATE,NOTICE_DATE,DEDUCT_PARENT_NETPROFIT", f"(REPORT_DATE='{p}')",
+                           "SECURITY_CODE", "1", ttl=BT_RULES["ttl"], label=f"instbt/ded {p}")
+    ded = {c: em.num(r.get("DEDUCT_PARENT_NETPROFIT")) for c, r in em._latest_by_code(dd, date_keys=("NOTICE_DATE",)).items()}
     out = {}
     for r in rows:
         c = r.get("SECURITY_CODE")
         if em.is_a_code(c):
+            # (rev YoY, rev, notice date, parent NP, NP YoY, OCF, gross margin, 扣非) - all YTD at p
             out[c] = (em.num(r.get("YSTZ")), em.num(r.get("TOTAL_OPERATE_INCOME")), em.day(r.get("NOTICE_DATE")),
-                      em.num(r.get("PARENT_NETPROFIT")), em.num(r.get("SJLTZ")), ocf.get(c))
-    return out, ok and ok2
+                      em.num(r.get("PARENT_NETPROFIT")), em.num(r.get("SJLTZ")), ocf.get(c), em.num(r.get("XSMLL")), ded.get(c))
+    return out, ok and ok2 and ok3
 
 
 def rf_at(d):
@@ -254,7 +258,9 @@ def run():
               # value track: 价值通道 -> 价值 × 低估 -> 基本面 proxy -> 机构
               "vc", "vc_up2", "vu", "vu_nosig", "vu_up2", "vu_f", "vu_f_nosig", "vu_f_up1", "vu_f_up2",
               # revenue acceleration (post-report drift): growth proxy with YTD YoY up / down >= 10pt vs the previous report
-              "g_acc", "g_dec", "g_f_acc"]
+              "g_acc", "g_dec", "g_f_acc",
+              # funnel v2: growth -> 季报体检 proxy -> valuation (PE <= industry median or 扣非 PEG <= 1); value -> vu -> 体检 -> institution
+              "g_q", "g_q_v", "g_q_v_nosig", "g_q_v_up2", "vu_q", "vu_q_nosig", "vu_q_up2"]
     obs = {g: [] for g in GROUPS}          # stock-level rows: (period, code, {h: (ex_mkt, ex_size)}, pre_ex)
     per_date = []
     for P in sig:
@@ -268,6 +274,7 @@ def run():
         steps = [prev_q(P, 3), prev_q(P, 2), prev_q(P, 1), P]
         G, _ = growth_period(P)
         G1, _ = growth_period(prev_q(P))   # previous report: YTD revenue YoY one quarter earlier (Q1: the annual report)
+        G4, _ = growth_period(prev_q(P, 4))   # the same report one year earlier (扣非 YoY, gross margin YoY)
         nq = int(P[5:7]) // 3
         y = int(P[:4])
         fyears = [str(x) for x in range(y - 5, y)]       # 5 fiscal years published by the signal date (FY y-1 by 04-30)
@@ -295,6 +302,20 @@ def run():
             # 基本面 proxy (the page label also needs a 5-year PE percentile and no unlock / selling / regulatory trigger,
             # which have no point-in-time history here): YTD parent NP > 0, YTD OCF / NP >= 0.8, not cyclical
             f["fund"] = bool(g and (g[3] or 0) > 0 and g[5] is not None and g[5] / g[3] >= BR["value_ocf_np_min"] and not cyc)
+            # 季报体检 proxy (YTD figures at P; the page uses single quarters and TTM, which need more history than stored here):
+            # 扣非 > 0 and not below a year earlier, 扣非 / NP >= 0.7, OCF / 扣非 >= 0.5, gross margin not up > 8pt YoY and
+            # not down > 4pt vs the previous report, 0 < PE <= 60, not cyclical
+            g4 = G4.get(c)
+            dd_, np_ = (g[7], g[3]) if g else (None, None)
+            pe_ = q.get("pe")
+            f["qc"] = bool(g and dd_ and dd_ > 0 and np_ and np_ > 0 and dd_ / np_ >= 0.7 and g[5] is not None and g[5] / dd_ >= 0.5
+                           and not (g4 and g4[7] is not None and g4[7] > 0 and dd_ < g4[7])
+                           and not (g4 and g[6] is not None and g4[6] is not None and g[6] - g4[6] > 8)
+                           and not (g1 and g[6] is not None and g1[6] is not None and prev_q(P)[:4] == P[:4] and g[6] - g1[6] < -4)
+                           and pe_ and 0 < pe_ <= 60 and not cyc)
+            dyoy = 100 * (dd_ / g4[7] - 1) if g and g4 and dd_ and g4[7] and g4[7] > 0 else None
+            f["qc"] = f["qc"] and not (dyoy is not None and dyoy > 200)        # 利润暴增 flag of the page
+            f["peg"] = pe_ / dyoy if pe_ and pe_ > 0 and dyoy and 0 < dyoy <= 100 else None
             vc_, vu_, gap = value_flags(q, g, QI.get(c), fyears, rf, floor)
             f["vc"], f["vu"], f["gap"] = vc_, vu_ and not cyc, gap   # cyclical: in the channel, never in 价值 × 低估
             U.append(c)
@@ -342,6 +363,13 @@ def run():
             gfv = gf and f["vc"]
             gfl = gfv and f["vu"]
             vuf = f["vu"] and f["fund"]
+            gq = f["g"] and f["qc"]
+            cheap = (p0[c]["pe"] and p0[c]["pe"] > 0 and p0[c]["ind"] in ind_med and p0[c]["pe"] <= ind_med[p0[c]["ind"]]) or \
+                    (f["peg"] is not None and f["peg"] <= 1)
+            gqv = gq and bool(cheap)
+            vq = f["vu"] and f["qc"]
+            m.update({"g_q": gq, "g_q_v": gqv, "g_q_v_nosig": gqv and not any1, "g_q_v_up2": gqv and any2,
+                      "vu_q": vq, "vu_q_nosig": vq and not any1, "vu_q_up2": vq and any2})
             ac = f["acc"]
             m.update({"g_acc": f["g"] and ac is not None and ac >= 10, "g_dec": f["g"] and ac is not None and ac <= -10,
                       "g_f_acc": gf and ac is not None and ac >= 10})
@@ -398,7 +426,9 @@ def run():
              ("g_any_up2", "nog_any_up2"),
              ("g_f", "g"), ("g_f_up2", "g_f_nosig"), ("g_f_vc", "g_f"), ("g_f_vc_low", "g_f"),
              ("vc", "all"), ("vu", "vc"), ("vu", "all"), ("vu_up2", "vu_nosig"), ("vu_f", "vu"), ("vu_f_up2", "vu_f_nosig"),
-             ("vu_f_up1", "vu_f_nosig"), ("vc_up2", "vc"), ("g_acc", "g"), ("g_acc", "g_dec"), ("g_f_acc", "g_f")]
+             ("vu_f_up1", "vu_f_nosig"), ("vc_up2", "vc"), ("g_acc", "g"), ("g_acc", "g_dec"), ("g_f_acc", "g_f"),
+             ("g_q", "g"), ("g_q_v", "g_q"), ("g_q_v", "g"), ("g_q_v", "g_f"), ("g_q_v", "g_f_vc_low"), ("g_q_v_up2", "g_q_v_nosig"),
+             ("vu_q", "vu"), ("vu_q_up2", "vu_q_nosig"), ("vu_q_up2", "vu_f_up2"), ("vu_q_up2", "vc")]
     pairs = {}
     for a, b in PAIRS:
         for h in R["horizons"]:

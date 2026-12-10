@@ -478,6 +478,7 @@ def main():
     lookup_value_checks()
     dividend_checks()
     refprice_checks()
+    qcheck_checks()
 
     print("\n[robustness] failure handling")
     bad = em.financials("1900-01-01")
@@ -756,6 +757,22 @@ def refprice_checks():
     finally:
         RP.pe_hist = orig
     check("refprice: zones = 扣非 EPS x own PE quantiles; flags hist / nonrec / spike / lossd", bool(ok1 and ok2 and ok3), f"{x} | {y} | {z}")
+
+
+def qcheck_checks():
+    """季报体检: single quarters from YTD differences, TTM, and the penalty flags on a synthetic company."""
+    from . import qcheck as QC
+    L = "2026-09-30"
+    # [rev, np, gm, ocf, cx, ded, eq] YTD; Q3 2026 single: rev 40, ded 8 (vs 10 a year earlier -> yoydn), gm (40*30-0)/... 
+    it = {"2026-09-30": [120, 30, 30.0, 40, 5, 24, 200], "2026-06-30": [80, 20, 30.0, 25, 3, 16, 190], "2026-03-31": [40, 10, 30.0, 10, 1, 8, 180],
+          "2025-09-30": [100, 30, 30.0, 35, 4, 30, 170], "2025-06-30": [60, 18, 30.0, 20, 2, 20, 160], "2025-12-31": [140, 40, 30.0, 50, 6, 40, 175]}
+    x = QC.compute(it, L, 1000.0, 2.0, False, 0)
+    ok1 = x and abs(x["m"]["ded_yoy"] - (-20.0)) < 1e-6 and "yoydn" in x["f"] and x["t"] == 3 and abs(x["m"]["ded_pe"] - 29.4) < 0.05   # TTM 扣非 24 + 40 - 30 = 34; 1000 / 34
+    it2 = {k: v[:] for k, v in it.items()}
+    it2["2026-09-30"][5] = 50                              # Q3 扣非 34 vs 10 a year earlier: +240% -> spike, no yoydn
+    y = QC.compute(it2, L, 1000.0, 2.0, False, 0)
+    ok2 = y and "spike" in y["f"] and "yoydn" not in y["f"] and y["t"] == 2
+    check("qcheck: single-quarter 扣非 YoY / TTM / tiers; yoydn and spike flags", bool(ok1 and ok2), f"{x} | {y}")
 
 
 def dividend_checks():
