@@ -648,9 +648,14 @@
       <span class="grp"><b>参考价格区间</b><span id="fnfRw"></span></span>
       <span class="grp"><label><input type="checkbox" id="fnfNoFlag">排除有异常标注的</label></span>
       <span class="grp"><b>市值</b><span id="fnfCap"></span></span>
+      <span class="grp"><b>排序</b><select id="fnfSort" title="只决定研究先后，回测里没有一种排法被证明能预测收益">
+        <option value="cert">确定性（无异常标注 → 两条线都有 → 扣非 PEG → 体检扣分 → 低于区间 0–20%）</option>
+        <option value="peg">扣非 PEG 从低到高</option><option value="gap">低于参考区间下限最多</option>
+        <option value="cap">市值从小到大</option><option value="inst">机构连续加仓季数</option><option value="old">两条线都有 → 机构 → 体检（旧排序）</option></select></span>
       <span class="grp"><input type="search" id="fnfQ" placeholder="代码 / 名称" size="10" aria-label="搜索代码或名称"><button type="button" class="linkbtn" id="fnfClr">清除筛选</button></span>
     </div>
-    <h3 id="fnCap" style="margin:8px 0 6px;font-size:15px"></h3>
+    <h3 id="fnCap" style="margin:8px 0 2px;font-size:15px"></h3>
+    <p class="small" id="fnInd" style="margin:0 0 6px"></p>
     <div class="tscroll"><table><thead><tr><th scope="col">代码 · 名称</th><th scope="col">行业 · 标签</th><th scope="col" class="n">营收同比</th><th scope="col" class="n">ROE 中位数 · 通道排名</th>
       <th scope="col">季报体检 · 估值依据</th><th scope="col" class="n">现价</th><th scope="col" class="n">市值 · 档位</th><th scope="col">参考价格区间</th><th scope="col">机构动向</th><th scope="col" id="fnNextH">下一层</th><th scope="col">对比</th></tr></thead><tbody id="fnBody"></tbody></table></div>
     <details class="grp" style="margin-top:12px"><summary>买入前人工核对 · 复查规则 <span class="small">规则筛不出来、每家都要自己看的部分</span></summary><div class="grp-body small">
@@ -3426,7 +3431,7 @@ function fnLayers(T) {   // [[codes passing layer 0], [.. layer 1], ...]
   return out;
 }
 // 5.1 table filters (display only: they hide rows, nothing else). Saved in this browser.
-const FNF_KEY = "industry-radar-fn-filter-cn-v1", FNF0 = {src: "", lb: "", inst: "", qc: [], rw: [], nof: false, cap: [], q: ""};
+const FNF_KEY = "industry-radar-fn-filter-cn-v1", FNF0 = {src: "", lb: "", inst: "", qc: [], rw: [], nof: false, cap: [], q: "", sort: "cert"};
 const FNF = (() => { try { return {...FNF0, ...JSON.parse(localStorage.getItem(FNF_KEY) || "{}")}; } catch (e) { return {...FNF0}; } })();
 const fnfSave = () => { try { localStorage.setItem(FNF_KEY, JSON.stringify(FNF)); } catch (e) { /* private mode */ } };
 // market-cap groups over every quoted A share (same split as the backtest: smallest 40% / middle 20% / largest 40%)
@@ -3456,7 +3461,7 @@ function fnfInit() {
   boxes("fnfRw", "rw", Object.entries(REF_W).map(([k, w]) => [k, w[0]]));
   boxes("fnfCap", "cap", Object.entries(CAP_T));
   if (CAP_CUT) $("fnfCap").title = `全部 A 股按总市值分组：< ${num(CAP_CUT[0], 0)} 亿为小，${num(CAP_CUT[0], 0)}–${num(CAP_CUT[1], 0)} 亿为中，≥ ${num(CAP_CUT[1], 0)} 亿为大`;
-  const sel = {fnfSrc: "src", fnfLb: "lb", fnfInst: "inst"};
+  const sel = {fnfSrc: "src", fnfLb: "lb", fnfInst: "inst", fnfSort: "sort"};
   Object.entries(sel).forEach(([id, k]) => { $(id).value = FNF[k]; $(id).onchange = () => { FNF[k] = $(id).value; fnfSave(); renderFn(); }; });
   $("fnfNoFlag").checked = FNF.nof; $("fnfNoFlag").onchange = () => { FNF.nof = $("fnfNoFlag").checked; fnfSave(); renderFn(); };
   $("fnfQ").value = FNF.q; $("fnfQ").oninput = debounce(() => { FNF.q = $("fnfQ").value; fnfSave(); renderFn(); }, 150);
@@ -3464,6 +3469,20 @@ function fnfInit() {
     FNF[b.dataset.fnf] = [...$("fnF").querySelectorAll(`[data-fnf="${b.dataset.fnf}"]:checked`)].map(e => e.value); fnfSave(); renderFn(); });
   $("fnfClr").onclick = () => { Object.assign(FNF, JSON.parse(JSON.stringify(FNF0))); fnfSave(); fnfInit(); renderFn(); };
 }
+// research-order sorts (display only; none of them was shown by the backtest to predict returns)
+const fnGap = c => { const x = fnRef(c), r = BYCODE[c] || VC_BY[c]; return x && x.z && r && r.price ? r.price / x.z[0] - 1 : null; };
+const fnFlagged = c => { const x = fnRef(c); return !(x && x.z && !x.f.length); };
+const nl = (a, b) => (a == null) - (b == null) || (a == null ? 0 : a - b);   // ascending, missing last
+const FN_SORT = {
+  cert: (a, b) => fnFlagged(a.c) - fnFlagged(b.c) || b.sr.length - a.sr.length || nl(dedPeg(a.c), dedPeg(b.c))
+    || ((qcOf(a.c) || {}).s ?? 9) - ((qcOf(b.c) || {}).s ?? 9)
+    || ((g => g == null || g < -0.2 || g > 0)(fnGap(a.c)) - (g => g == null || g < -0.2 || g > 0)(fnGap(b.c))),
+  peg: (a, b) => nl(dedPeg(a.c), dedPeg(b.c)),
+  gap: (a, b) => nl(fnGap(a.c), fnGap(b.c)),
+  cap: (a, b) => nl((LK_BY[a.c] || {}).mcap, (LK_BY[b.c] || {}).mcap),
+  inst: (a, b) => b.sk - a.sk,
+  old: (a, b) => b.sr.length - a.sr.length || b.sk - a.sk || ((qcOf(a.c) || {}).s ?? 9) - ((qcOf(b.c) || {}).s ?? 9),
+};
 const fnfActive = () => !!(FNF.src || FNF.lb || FNF.inst || FNF.qc.length || FNF.rw.length || FNF.nof || FNF.cap.length || (FNF.q || "").trim());
 // 本周候选 entered / left: the merged final list is remembered per data date in THIS browser (last 4 dates), display only
 const FN_SEEN_KEY = "industry-radar-fn-seen-cn-v1";
@@ -3517,8 +3536,13 @@ function renderFn() {
   $("fnCap").innerHTML = (M ? `两条线最后一层 · 合并去重 ${codes.length} 家${fTxt} <span class="small muted">成长线「${esc(FN_TRACKS.g.layers.at(-1).t)}」${fin.g.length} 家 + 价值线「${esc(FN_TRACKS.v.layers.at(-1).t)}」${fin.v.length} 家${both.length ? `，重复 ${both.length} 家只列一次` : ""}；“来源”一列标明出自哪条线</span>`
     : `${esc(T.t)} · 第 ${fnS.i + 1} 层「${esc(L.t)}」${codes.length} 家${fTxt} <span class="small muted">${esc(L.d)}</span>`);
   $("fnNextH").textContent = M ? "来源" : "下一层";
-  const rows = shown.map(c => ({c, r: instRow(c) || {}, s: BYCODE[c], v: VC_BY[c], x: rowOf(c), ok: nxt ? (() => { try { return nxt.f(c); } catch (e) { return false; } })() : null, sk: instSk(instRow(c)), sr: M ? src(c) : []}))
-    .sort((a, b) => b.sr.length - a.sr.length || (b.ok === true) - (a.ok === true) || b.sk - a.sk || ((qcOf(a.c) || {}).s ?? 9) - ((qcOf(b.c) || {}).s ?? 9) || ((a.v || {}).rank ?? 9999) - ((b.v || {}).rank ?? 9999) || ((b.s || {}).rev_yoy ?? -999) - ((a.s || {}).rev_yoy ?? -999));
+  const rows = shown.map(c => ({c, r: instRow(c) || {}, s: BYCODE[c], v: VC_BY[c], x: rowOf(c), ok: nxt ? (() => { try { return nxt.f(c); } catch (e) { return false; } })() : null, sk: instSk(instRow(c)), sr: src(c)}))
+    .sort((a, b) => (M ? 0 : (b.ok === true) - (a.ok === true)) || (FN_SORT[FNF.sort] || FN_SORT.cert)(a, b) || ((a.v || {}).rank ?? 9999) - ((b.v || {}).rank ?? 9999) || ((b.s || {}).rev_yoy ?? -999) - ((a.s || {}).rev_yoy ?? -999));
+  // industry concentration of the rows shown (display only)
+  const indN = {}; rows.forEach(e => { const k = (e.v || e.s || e.r).industry || "—"; indN[k] = (indN[k] || 0) + 1; });
+  const indTop = Object.entries(indN).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  $("fnInd").innerHTML = rows.length ? `行业分布：${Object.keys(indN).length} 个行业；最多的是 ${indTop.map(([k, v]) => `${esc(k)} ${v} 家`).join("、")}`
+    + (rows.length >= 6 && indTop[0][1] / rows.length > 1 / 3 ? ` <span class="warn">（${esc(indTop[0][0])} 占 ${Math.round(indTop[0][1] / rows.length * 100)}%，名单集中在一个行业）</span>` : "") : "";
   $("fnBody").innerHTML = rows.slice(0, 200).map(({c, r, s, v, x, ok, sk, sr}) => { const lb = (x || {}).label, q = qcOf(c),
       lw = M ? [...(sr.includes("g") ? valWhy(c) : []), ...(sr.includes("v") ? lowWhy(c) : [])] : fnS.t === "g" ? valWhy(c) : lowWhy(c);
     return `<tr><td class="nw">${coName(CARDS[c] ? codeCell(c) : s ? `<a href="#s2" data-lgjump="${esc(c)}">${esc(c)}</a>` : `<button type="button" class="linkbtn" data-vulk="${esc(c)}" title="没有评估卡：打开全市场速查">${esc(c)}</button>`, r.name || "")}</td>
@@ -3560,15 +3584,16 @@ function renderFnBt() {
     <div class="tscroll" style="margin-top:8px"><table class="ih"><thead><tr><th scope="col">同一层里有 / 没有机构信号（逐期相减）</th><th scope="col" class="n">3 个月差</th><th scope="col" class="n">3 个月为正</th><th scope="col" class="n">6 个月差</th><th scope="col" class="n">6 个月为正</th><th scope="col" class="n">t 值</th></tr></thead><tbody>
     ${pr("g_q_v-g_q", "成长线：估值合理层 − 上一层")}${pr("g_q_v_up2-g_q_v_nosig", "成长线最后一层：机构连续 ≥ 2 季 − 无信号")}${pr("g_q_v_first-g_q_v_nosig", "成长线最后一层：第一个季度加仓 − 无信号")}${pr("g_q_v_new-g_q_v_nosig", "成长线最后一层：本季新进前十 − 无信号")}${pr("g_q_v-g_f_vc_low", "成长线：新版最后一层 − 旧版第 4 层")}
     ${pr("vu_q-vu", "价值线：加季报体检 − 不加（未采用）")}${pr("vu_up2-vu_nosig", "价值 × 低估：机构连续 ≥ 2 季 − 无信号")}${pr("vc_up2-vc", "价值通道：机构连续 ≥ 2 季 − 全部")}</tbody></table></div>
-    <h3 style="margin:12px 0 6px;font-size:14px">候选层检验（2026-12）<span class="tier">在成长线最后一层上再加一层是否更好；采纳标准：相减 16 期里 ≥ 11 期为正、t ≥ 2、每期 ≥ 30 家。四项都没有达标，没有加入筛选</span></h3>
+    <h3 style="margin:12px 0 6px;font-size:14px">候选层检验（2026-12）<span class="tier">在成长线最后一层上再加一层是否更好；采纳标准：相减 16 期里 ≥ 11 期为正、t ≥ 2、每期 ≥ 30 家。都没有达标，没有加入筛选（扣非 PEG 的高低在最后一层里也没有区别）</span></h3>
     <div class="tscroll"><table class="ih"><thead><tr><th scope="col">分组（都在成长线最后一层内）</th><th scope="col" class="n">每期家数</th><th scope="col" class="n">3 个月超额</th><th scope="col" class="n">6 个月超额</th><th scope="col" class="n">6 个月为正的期数</th><th scope="col" class="n">t 值</th><th scope="col" class="n">个股跑赢比例</th></tr></thead><tbody>
     ${one("g_q_v", "成长线最后一层（对照）")}${one("g_q_v_mlo", "买入前 3 个月涨幅：全市场后 1/3")}${one("g_q_v_mmid", "买入前 3 个月涨幅：中间 1/3")}${one("g_q_v_mhi", "买入前 3 个月涨幅：前 1/3")}
     ${one("g_q_v_small", "市值：全市场最小的 40%")}${one("g_q_v_midcap", "市值：中间 20%")}${one("g_q_v_large", "市值：最大的 40%")}
     ${one("g_q_v_iup", "行业营收增速中位数比一年前高")}${one("g_q_v_idn", "行业营收增速中位数比一年前低")}${one("g_q_v_gm2", "毛利率连续两期同比上升")}${one("g_q_v_nogm2", "毛利率没有连续两期同比上升")}
+    ${one("g_q_v_peglo", "扣非 PEG：新兴筛选内最低的 1/3")}${one("g_q_v_pegmid", "扣非 PEG：中间 1/3")}${one("g_q_v_peghi", "扣非 PEG：最高的 1/3")}${one("g_q_v_nopeg", "扣非 PEG 算不出（扣非增速 ≤ 0 或 > 100%）")}
     </tbody></table></div>
     <div class="tscroll" style="margin-top:8px"><table class="ih"><thead><tr><th scope="col">逐期相减</th><th scope="col" class="n">3 个月差</th><th scope="col" class="n">3 个月为正</th><th scope="col" class="n">6 个月差</th><th scope="col" class="n">6 个月为正</th><th scope="col" class="n">t 值</th></tr></thead><tbody>
     ${pr("g_q_v_mlo-g_q_v", "前 3 个月涨得最少的 1/3 − 最后一层")}${pr("g_q_v_mhi-g_q_v_mlo", "涨得最多 − 涨得最少")}${pr("g_q_v_small-g_q_v", "小市值 − 最后一层")}${pr("g_q_v_small-g_q_v_large", "小市值 − 大市值")}
-    ${pr("g_q_v_iup-g_q_v", "行业景气上行 − 最后一层")}${pr("g_q_v_iup-g_q_v_idn", "行业景气上行 − 下行")}${pr("g_q_v_gm2-g_q_v", "毛利率连续改善 − 最后一层")}</tbody></table></div>`;
+    ${pr("g_q_v_iup-g_q_v", "行业景气上行 − 最后一层")}${pr("g_q_v_iup-g_q_v_idn", "行业景气上行 − 下行")}${pr("g_q_v_gm2-g_q_v", "毛利率连续改善 − 最后一层")}${pr("g_q_v_peglo-g_q_v_peghi", "扣非 PEG 最低 − 最高")}${pr("g_q_v_nopeg-g_q_v", "PEG 算不出 − 最后一层")}</tbody></table></div>`;
   $("fnNote").innerHTML = `历史检验用的是近似口径：过去的新兴筛选按“营收同比 ≥ 20% 且营收达标”重建；“季报体检（近似）”= 年初至今扣非 > 0 且不低于去年同期、扣非 / 净利 ≥ 0.7、现金流 / 扣非 ≥ 0.5、毛利率同比升幅 ≤ 8pt 且较上期降幅 ≤ 4pt、扣非同比 ≤ 200%、0 < PE ≤ 60、非周期（页面用单季和 TTM，历史上没有存）；“估值合理（近似）”= PE 不高于行业中位数或扣非 PEG ≤ 1（页面用自身 5 年 PE 分位）；
     价值通道和价值 × 低估按同一套规则用信号日之前已披露的 5 个财年重算（财务数据为今天的口径，含追溯调整）；低估层用隐含增速口径（2.1 的 Base 估值依赖页面参数，没有回测）。
     t 值 &lt; 2 说明差异可能只是偶然；6 个月的持有期互相重叠，t 值偏高；退市股缺卖出价被剔除；未扣交易成本。只是对历史的统计描述，不是买卖建议，也不进入任何评分。生成时间 ${esc(B.generated_at || "")}。`;

@@ -270,7 +270,9 @@ def run():
               # 2.2 研究优先级 proxy: eligible (growth, NP > 0, OCF known, not cyclical; the risk gates have no point-in-time
               # history), 60 by growth / acceleration / OCF-NP percentiles, then top 30 adding PE (lower = better; the page uses
               # the own 5-year PE percentile, not stored historically)
-              "pr_elig", "pr_short", "pr_top", "pr_top3", "pr_top_qv", "pr_top_noqv"]
+              "pr_elig", "pr_short", "pr_top", "pr_top3", "pr_top_qv", "pr_top_noqv",
+              # 扣非 PEG terciles (cut points over every growth-screen stock with a PEG that period) inside the growth final layer
+              "g_q_v_peglo", "g_q_v_pegmid", "g_q_v_peghi", "g_q_v_nopeg"]
     obs = {g: [] for g in GROUPS}          # stock-level rows: (period, code, {h: (ex_mkt, ex_size)}, pre_ex)
     per_date = []
     for P in sig:
@@ -392,6 +394,9 @@ def run():
         PR = {"elig": set(el), "short": set(short), "top": set(sorted(sc2, key=lambda c: -sc2[c])[:30]),
               "top3": set(sorted(sc3, key=lambda c: -sc3[c])[:30])}
 
+        pegs = sorted(flags[c]["peg"] for c in U if flags[c]["g"] and flags[c]["peg"] is not None)
+        peg_cut = (pegs[len(pegs) // 3], pegs[2 * len(pegs) // 3]) if len(pegs) >= 30 else None
+
         def gm2_of(c):
             a, b, a1, b1 = G.get(c), G4.get(c), G1.get(c), G5.get(c)
             vals = [x and x[6] for x in (a, b, a1, b1)]
@@ -435,6 +440,10 @@ def run():
                       "g_q_v_iup": gqv and ih is not None and ih > 0, "g_q_v_idn": gqv and ih is not None and ih <= 0,
                       "g_q_v_gm2": gqv and gm2 is True, "g_q_v_nogm2": gqv and gm2 is False,
                       "g_gm2": f["g"] and gm2 is True, "g_iup": f["g"] and ih is not None and ih > 0})
+            pg_ = f["peg"]
+            pgt = None if pg_ is None or not peg_cut else 0 if pg_ < peg_cut[0] else 1 if pg_ < peg_cut[1] else 2
+            m.update({"g_q_v_peglo": gqv and pgt == 0, "g_q_v_pegmid": gqv and pgt == 1, "g_q_v_peghi": gqv and pgt == 2,
+                      "g_q_v_nopeg": gqv and pg_ is None})
             m.update({"pr_elig": c in PR["elig"], "pr_short": c in PR["short"], "pr_top": c in PR["top"], "pr_top3": c in PR["top3"],
                       "pr_top_qv": c in PR["top"] and gqv, "pr_top_noqv": c in PR["top"] and not gqv})
             ac = f["acc"]
@@ -503,7 +512,8 @@ def run():
              ("g_q_v_iup", "g_q_v_idn"), ("g_q_v_iup", "g_q_v"), ("g_q_v_gm2", "g_q_v_nogm2"), ("g_q_v_gm2", "g_q_v"),
              ("g_gm2", "g"), ("g_iup", "g"),
              ("pr_elig", "g"), ("pr_short", "g"), ("pr_top", "g"), ("pr_top", "pr_elig"), ("pr_top", "g_q_v"), ("pr_top3", "pr_top"),
-             ("pr_top_qv", "pr_top_noqv")]
+             ("pr_top_qv", "pr_top_noqv"),
+             ("g_q_v_peglo", "g_q_v_peghi"), ("g_q_v_peglo", "g_q_v"), ("g_q_v_nopeg", "g_q_v")]
     pairs = {}
     for a, b in PAIRS:
         for h in R["horizons"]:
