@@ -266,7 +266,11 @@ def run():
               # (whole universe), market-cap group, industry heat (industry median revenue YoY now vs a year earlier),
               # gross margin up YoY in this and the previous report
               "g_q_v_mlo", "g_q_v_mmid", "g_q_v_mhi", "g_q_v_small", "g_q_v_midcap", "g_q_v_large",
-              "g_q_v_iup", "g_q_v_idn", "g_q_v_gm2", "g_q_v_nogm2", "g_gm2", "g_iup"]
+              "g_q_v_iup", "g_q_v_idn", "g_q_v_gm2", "g_q_v_nogm2", "g_gm2", "g_iup",
+              # 2.2 研究优先级 proxy: eligible (growth, NP > 0, OCF known, not cyclical; the risk gates have no point-in-time
+              # history), 60 by growth / acceleration / OCF-NP percentiles, then top 30 adding PE (lower = better; the page uses
+              # the own 5-year PE percentile, not stored historically)
+              "pr_elig", "pr_short", "pr_top", "pr_top3", "pr_top_qv", "pr_top_noqv"]
     obs = {g: [] for g in GROUPS}          # stock-level rows: (period, code, {h: (ex_mkt, ex_size)}, pre_ex)
     per_date = []
     for P in sig:
@@ -366,6 +370,28 @@ def run():
         ind_heat = {k: statistics.median(iy_now[k]) - statistics.median(iy_ago[k]) for k in iy_now
                     if len(iy_now[k]) >= 5 and len(iy_ago.get(k, [])) >= 5}
 
+        # 研究优先级 proxy (same steps as cn/build.py, point-in-time inputs only)
+        def _pct(d):
+            ks = sorted((k for k in d if d[k] is not None), key=lambda k: d[k])
+            n = len(ks)
+            return {k: (100.0 * i / (n - 1) if n > 1 else 50.0) for i, k in enumerate(ks)}
+        el = []
+        for c in U:
+            g_, f_ = G.get(c), flags[c]
+            if f_["g"] and g_ and (g_[3] or 0) > 0 and g_[5] is not None and p0[c].get("ind") not in CYC:
+                el.append(c)
+        ocfnp = {c: G[c][5] / G[c][3] for c in el}
+        p1_ = [_pct({c: G[c][0] for c in el}), _pct({c: flags[c]["acc"] for c in el}), _pct(ocfnp)]
+        sc1 = {c: statistics.mean([x[c] for x in p1_ if c in x]) for c in el if any(c in x for x in p1_)}
+        short = sorted(sc1, key=lambda c: -sc1[c])[:60]
+        p2_ = [_pct({c: G[c][0] for c in short}), _pct({c: flags[c]["acc"] for c in short}), _pct({c: ocfnp[c] for c in short})]
+        pe_s = _pct({c: p0[c]["pe"] for c in short if p0[c].get("pe") and p0[c]["pe"] > 0})
+        p2v = p2_ + [{c: 100 - v for c, v in pe_s.items()}]
+        sc2 = {c: statistics.mean([x[c] for x in p2v if c in x]) for c in short if any(c in x for x in p2v)}
+        sc3 = {c: statistics.mean([x[c] for x in p2_ if c in x]) for c in short if any(c in x for x in p2_)}
+        PR = {"elig": set(el), "short": set(short), "top": set(sorted(sc2, key=lambda c: -sc2[c])[:30]),
+              "top3": set(sorted(sc3, key=lambda c: -sc3[c])[:30])}
+
         def gm2_of(c):
             a, b, a1, b1 = G.get(c), G4.get(c), G1.get(c), G5.get(c)
             vals = [x and x[6] for x in (a, b, a1, b1)]
@@ -409,6 +435,8 @@ def run():
                       "g_q_v_iup": gqv and ih is not None and ih > 0, "g_q_v_idn": gqv and ih is not None and ih <= 0,
                       "g_q_v_gm2": gqv and gm2 is True, "g_q_v_nogm2": gqv and gm2 is False,
                       "g_gm2": f["g"] and gm2 is True, "g_iup": f["g"] and ih is not None and ih > 0})
+            m.update({"pr_elig": c in PR["elig"], "pr_short": c in PR["short"], "pr_top": c in PR["top"], "pr_top3": c in PR["top3"],
+                      "pr_top_qv": c in PR["top"] and gqv, "pr_top_noqv": c in PR["top"] and not gqv})
             ac = f["acc"]
             m.update({"g_acc": f["g"] and ac is not None and ac >= 10, "g_dec": f["g"] and ac is not None and ac <= -10,
                       "g_f_acc": gf and ac is not None and ac >= 10})
@@ -473,7 +501,9 @@ def run():
              ("g_q_v_mhi", "g_q_v_mlo"), ("g_q_v_mlo", "g_q_v"), ("g_q_v_mhi", "g_q_v"),
              ("g_q_v_small", "g_q_v_large"), ("g_q_v_small", "g_q_v"),
              ("g_q_v_iup", "g_q_v_idn"), ("g_q_v_iup", "g_q_v"), ("g_q_v_gm2", "g_q_v_nogm2"), ("g_q_v_gm2", "g_q_v"),
-             ("g_gm2", "g"), ("g_iup", "g")]
+             ("g_gm2", "g"), ("g_iup", "g"),
+             ("pr_elig", "g"), ("pr_short", "g"), ("pr_top", "g"), ("pr_top", "pr_elig"), ("pr_top", "g_q_v"), ("pr_top3", "pr_top"),
+             ("pr_top_qv", "pr_top_noqv")]
     pairs = {}
     for a, b in PAIRS:
         for h in R["horizons"]:
