@@ -3397,7 +3397,16 @@ function renderFnBt() {
     </tbody></table></div>
     <div class="tscroll" style="margin-top:8px"><table class="ih"><thead><tr><th scope="col">同一层里有 / 没有机构信号（逐期相减）</th><th scope="col" class="n">3 个月差</th><th scope="col" class="n">3 个月为正</th><th scope="col" class="n">6 个月差</th><th scope="col" class="n">6 个月为正</th><th scope="col" class="n">t 值</th></tr></thead><tbody>
     ${pr("g_q_v-g_q", "成长线：估值合理层 − 上一层")}${pr("g_q_v_up2-g_q_v_nosig", "成长线最后一层：机构连续 ≥ 2 季 − 无信号")}${pr("g_q_v_first-g_q_v_nosig", "成长线最后一层：第一个季度加仓 − 无信号")}${pr("g_q_v_new-g_q_v_nosig", "成长线最后一层：本季新进前十 − 无信号")}${pr("g_q_v-g_f_vc_low", "成长线：新版最后一层 − 旧版第 4 层")}
-    ${pr("vu_q-vu", "价值线：加季报体检 − 不加（未采用）")}${pr("vu_up2-vu_nosig", "价值 × 低估：机构连续 ≥ 2 季 − 无信号")}${pr("vc_up2-vc", "价值通道：机构连续 ≥ 2 季 − 全部")}</tbody></table></div>`;
+    ${pr("vu_q-vu", "价值线：加季报体检 − 不加（未采用）")}${pr("vu_up2-vu_nosig", "价值 × 低估：机构连续 ≥ 2 季 − 无信号")}${pr("vc_up2-vc", "价值通道：机构连续 ≥ 2 季 − 全部")}</tbody></table></div>
+    <h3 style="margin:12px 0 6px;font-size:14px">候选层检验（2026-12）<span class="tier">在成长线最后一层上再加一层是否更好；采纳标准：相减 16 期里 ≥ 11 期为正、t ≥ 2、每期 ≥ 30 家。四项都没有达标，没有加入筛选</span></h3>
+    <div class="tscroll"><table class="ih"><thead><tr><th scope="col">分组（都在成长线最后一层内）</th><th scope="col" class="n">每期家数</th><th scope="col" class="n">3 个月超额</th><th scope="col" class="n">6 个月超额</th><th scope="col" class="n">6 个月为正的期数</th><th scope="col" class="n">t 值</th><th scope="col" class="n">个股跑赢比例</th></tr></thead><tbody>
+    ${one("g_q_v", "成长线最后一层（对照）")}${one("g_q_v_mlo", "买入前 3 个月涨幅：全市场后 1/3")}${one("g_q_v_mmid", "买入前 3 个月涨幅：中间 1/3")}${one("g_q_v_mhi", "买入前 3 个月涨幅：前 1/3")}
+    ${one("g_q_v_small", "市值：全市场最小的 40%")}${one("g_q_v_midcap", "市值：中间 20%")}${one("g_q_v_large", "市值：最大的 40%")}
+    ${one("g_q_v_iup", "行业营收增速中位数比一年前高")}${one("g_q_v_idn", "行业营收增速中位数比一年前低")}${one("g_q_v_gm2", "毛利率连续两期同比上升")}${one("g_q_v_nogm2", "毛利率没有连续两期同比上升")}
+    </tbody></table></div>
+    <div class="tscroll" style="margin-top:8px"><table class="ih"><thead><tr><th scope="col">逐期相减</th><th scope="col" class="n">3 个月差</th><th scope="col" class="n">3 个月为正</th><th scope="col" class="n">6 个月差</th><th scope="col" class="n">6 个月为正</th><th scope="col" class="n">t 值</th></tr></thead><tbody>
+    ${pr("g_q_v_mlo-g_q_v", "前 3 个月涨得最少的 1/3 − 最后一层")}${pr("g_q_v_mhi-g_q_v_mlo", "涨得最多 − 涨得最少")}${pr("g_q_v_small-g_q_v", "小市值 − 最后一层")}${pr("g_q_v_small-g_q_v_large", "小市值 − 大市值")}
+    ${pr("g_q_v_iup-g_q_v", "行业景气上行 − 最后一层")}${pr("g_q_v_iup-g_q_v_idn", "行业景气上行 − 下行")}${pr("g_q_v_gm2-g_q_v", "毛利率连续改善 − 最后一层")}</tbody></table></div>`;
   $("fnNote").innerHTML = `历史检验用的是近似口径：过去的新兴筛选按“营收同比 ≥ 20% 且营收达标”重建；“季报体检（近似）”= 年初至今扣非 > 0 且不低于去年同期、扣非 / 净利 ≥ 0.7、现金流 / 扣非 ≥ 0.5、毛利率同比升幅 ≤ 8pt 且较上期降幅 ≤ 4pt、扣非同比 ≤ 200%、0 < PE ≤ 60、非周期（页面用单季和 TTM，历史上没有存）；“估值合理（近似）”= PE 不高于行业中位数或扣非 PEG ≤ 1（页面用自身 5 年 PE 分位）；
     价值通道和价值 × 低估按同一套规则用信号日之前已披露的 5 个财年重算（财务数据为今天的口径，含追溯调整）；低估层用隐含增速口径（3.1 的 Base 估值依赖页面参数，没有回测）。
     t 值 &lt; 2 说明差异可能只是偶然；6 个月的持有期互相重叠，t 值偏高；退市股缺卖出价被剔除；未扣交易成本。只是对历史的统计描述，不是买卖建议，也不进入任何评分。生成时间 ${esc(B.generated_at || "")}。`;

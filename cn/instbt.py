@@ -261,7 +261,12 @@ def run():
               "g_acc", "g_dec", "g_f_acc",
               # funnel v2: growth -> 季报体检 proxy -> valuation (PE <= industry median or 扣非 PEG <= 1); value -> vu -> 体检 -> institution
               "g_q", "g_q_v", "g_q_v_nosig", "g_q_v_up2", "vu_q", "vu_q_nosig", "vu_q_up2",
-              "g_first", "g_new", "g_q_v_up1", "g_q_v_first", "g_q_v_new"]
+              "g_first", "g_new", "g_q_v_up1", "g_q_v_first", "g_q_v_new",
+              # candidate layers on top of the growth final layer (2026-12 test): 3-month price momentum tercile before entry
+              # (whole universe), market-cap group, industry heat (industry median revenue YoY now vs a year earlier),
+              # gross margin up YoY in this and the previous report
+              "g_q_v_mlo", "g_q_v_mmid", "g_q_v_mhi", "g_q_v_small", "g_q_v_midcap", "g_q_v_large",
+              "g_q_v_iup", "g_q_v_idn", "g_q_v_gm2", "g_q_v_nogm2", "g_gm2", "g_iup"]
     obs = {g: [] for g in GROUPS}          # stock-level rows: (period, code, {h: (ex_mkt, ex_size)}, pre_ex)
     per_date = []
     for P in sig:
@@ -276,6 +281,7 @@ def run():
         G, _ = growth_period(P)
         G1, _ = growth_period(prev_q(P))   # previous report: YTD revenue YoY one quarter earlier (Q1: the annual report)
         G4, _ = growth_period(prev_q(P, 4))   # the same report one year earlier (扣非 YoY, gross margin YoY)
+        G5, _ = growth_period(prev_q(P, 5))   # the previous report one year earlier (gross margin YoY of the previous report)
         nq = int(P[5:7]) // 3
         y = int(P[:4])
         fyears = [str(x) for x in range(y - 5, y)]       # 5 fiscal years published by the signal date (FY y-1 by 04-30)
@@ -346,6 +352,26 @@ def run():
         prer = {c: adj_return(ppre[c]["p"], pre, p0[c]["p"], E, events.get(c)) for c in U if c in ppre}
         prer = {c: v for c, v in prer.items() if v is not None and -0.95 < v < 20}
         pre_m = statistics.mean(prer.values()) if prer else 0
+        # candidate-layer inputs (all known at the entry date)
+        ps_ = sorted(prer, key=lambda c: prer[c])
+        mom_t = {c: min(2, i * 3 // len(ps_)) for i, c in enumerate(ps_)} if ps_ else {}
+        iy_now, iy_ago = {}, {}
+        for c in U:
+            ind_ = p0[c].get("ind")
+            gn, ga = G.get(c), G4.get(c)
+            if ind_ and gn and gn[0] is not None:
+                iy_now.setdefault(ind_, []).append(gn[0])
+            if ind_ and ga and ga[0] is not None:
+                iy_ago.setdefault(ind_, []).append(ga[0])
+        ind_heat = {k: statistics.median(iy_now[k]) - statistics.median(iy_ago[k]) for k in iy_now
+                    if len(iy_now[k]) >= 5 and len(iy_ago.get(k, [])) >= 5}
+
+        def gm2_of(c):
+            a, b, a1, b1 = G.get(c), G4.get(c), G1.get(c), G5.get(c)
+            vals = [x and x[6] for x in (a, b, a1, b1)]
+            if any(v is None for v in vals):
+                return None
+            return vals[0] > vals[1] and vals[2] > vals[3]
 
         def member(c):
             f = flags[c]
@@ -377,6 +403,12 @@ def run():
             new_ = (hk[0] == "new" or ss[0] == "new") and not any2
             m.update({"g_first": f["g"] and first, "g_new": f["g"] and new_, "g_q_v_up1": gqv and any1,
                       "g_q_v_first": gqv and first, "g_q_v_new": gqv and new_})
+            mt, qn, ih, gm2 = mom_t.get(c), quint[c], ind_heat.get(p0[c].get("ind")), gm2_of(c)
+            m.update({"g_q_v_mlo": gqv and mt == 0, "g_q_v_mmid": gqv and mt == 1, "g_q_v_mhi": gqv and mt == 2,
+                      "g_q_v_small": gqv and qn <= 1, "g_q_v_midcap": gqv and qn == 2, "g_q_v_large": gqv and qn >= 3,
+                      "g_q_v_iup": gqv and ih is not None and ih > 0, "g_q_v_idn": gqv and ih is not None and ih <= 0,
+                      "g_q_v_gm2": gqv and gm2 is True, "g_q_v_nogm2": gqv and gm2 is False,
+                      "g_gm2": f["g"] and gm2 is True, "g_iup": f["g"] and ih is not None and ih > 0})
             ac = f["acc"]
             m.update({"g_acc": f["g"] and ac is not None and ac >= 10, "g_dec": f["g"] and ac is not None and ac <= -10,
                       "g_f_acc": gf and ac is not None and ac >= 10})
@@ -437,7 +469,11 @@ def run():
              ("g_q", "g"), ("g_q_v", "g_q"), ("g_q_v", "g"), ("g_q_v", "g_f"), ("g_q_v", "g_f_vc_low"), ("g_q_v_up2", "g_q_v_nosig"),
              ("vu_q", "vu"), ("vu_q_up2", "vu_q_nosig"), ("vu_q_up2", "vu_f_up2"), ("vu_q_up2", "vc"),
              ("g_first", "g_nosig"), ("g_new", "g_nosig"), ("g_q_v_first", "g_q_v_nosig"), ("g_q_v_new", "g_q_v_nosig"),
-             ("g_q_v_first", "g_q_v_up2"), ("g_q_v_up1", "g_q_v_nosig")]
+             ("g_q_v_first", "g_q_v_up2"), ("g_q_v_up1", "g_q_v_nosig"),
+             ("g_q_v_mhi", "g_q_v_mlo"), ("g_q_v_mlo", "g_q_v"), ("g_q_v_mhi", "g_q_v"),
+             ("g_q_v_small", "g_q_v_large"), ("g_q_v_small", "g_q_v"),
+             ("g_q_v_iup", "g_q_v_idn"), ("g_q_v_iup", "g_q_v"), ("g_q_v_gm2", "g_q_v_nogm2"), ("g_q_v_gm2", "g_q_v"),
+             ("g_gm2", "g"), ("g_iup", "g")]
     pairs = {}
     for a, b in PAIRS:
         for h in R["horizons"]:
