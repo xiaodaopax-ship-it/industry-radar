@@ -34,6 +34,8 @@
 
 需要 Python 3.9+，只用标准库，不需要安装依赖。
 
+在另一台电脑上（或让 AI 助手）从零搭出和作者一样的两个看板：完整的每周运行顺序、各步耗时、网络要求和第一次运行的差别见 [docs/REBUILD.md](docs/REBUILD.md)。
+
 ```bash
 git clone https://github.com/xiaodaopax-ship-it/industry-radar.git
 cd industry-radar

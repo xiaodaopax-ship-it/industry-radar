@@ -764,6 +764,16 @@ def build(path=None):
     except Exception as e:  # noqa: BLE001
         log(f"WARNING: value channel skipped ({type(e).__name__}: {e})")
         payload["value"] = {"file": None}
+    # 参考价格区间 for the value-channel rows too (display only: the 逐层筛选 value line and its merged table); same rules and
+    # the same valpct file as the 新兴筛选 rows above, skipped under the same period check
+    if (payload.get("ref_meta") or {}).get("ok"):
+        try:
+            vrows_ = (payload.get("value") or {}).get("rows") or []
+            rcv = rpmod.attach(vrows_, {q["code"]: q for q in snap["quotes"]}, vpd_, set(RULES["cyclical_industries"]))
+            payload["ref_meta"]["value_rows"] = {"rows": rcv["rows"], "with_range": rcv["with_range"]}
+            log(f"reference prices (value rows): {rcv['with_range']}/{rcv['rows']} rows with a range")
+        except Exception as e:  # noqa: BLE001
+            log(f"WARNING: reference prices for value rows skipped ({type(e).__name__}: {e})")
     # 季报体检 (cn/qcheck.py): display + 逐层筛选 only, never in any score / label / rank. 新兴筛选, extra card rows and the
     # value-channel rows (value rows outside ② take the ⚠ count of their extra card row when there is one)
     try:

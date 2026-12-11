@@ -650,7 +650,7 @@
     <div class="fn-tracks" id="fnTracks"></div>
     <h3 id="fnCap" style="margin:14px 0 6px;font-size:15px"></h3>
     <div class="tscroll"><table><thead><tr><th scope="col">代码 · 名称</th><th scope="col">行业 · 标签</th><th scope="col" class="n">营收同比</th><th scope="col" class="n">ROE 中位数 · 通道排名</th>
-      <th scope="col">季报体检 · 估值依据</th><th scope="col">参考价格区间</th><th scope="col">机构动向</th><th scope="col" id="fnNextH">下一层</th><th scope="col">对比</th></tr></thead><tbody id="fnBody"></tbody></table></div>
+      <th scope="col">季报体检 · 估值依据</th><th scope="col" class="n">现价</th><th scope="col">参考价格区间</th><th scope="col">机构动向</th><th scope="col" id="fnNextH">下一层</th><th scope="col">对比</th></tr></thead><tbody id="fnBody"></tbody></table></div>
     <div id="fnBt" style="margin-top:14px"></div>
     <p class="note" id="fnNote"></p>
   </section>
@@ -3368,11 +3368,12 @@ function renderFn() {
       <td class="n">${pc((s || x || v || {}).rev_yoy, 1)}</td><td class="n">${v ? `${vcP(v.roe_med)}<div class="small">${v.rank ? `第 ${v.rank}` : "周期不排名"}</div>` : "—"}</td>
       <td class="small">${q ? `<span class="tag ${q.t === 1 ? "t-acc" : q.t >= 3 ? "t-warn" : ""}" title="${esc(q.f.length ? "扣分项：" + q.f.join("、") : "没有扣分项")}">${esc(QC_T[q.t])}</span>` : '<span class="na">—</span>'}
         <div>${lw.length ? esc(lw.join("；")) : '<span class="na">—</span>'}</div></td>
-      <td class="nw">${s ? refCell(s) : '<span class="na">—</span>'}</td>
+      <td class="n nw" title="${esc(`行情日期 ${D.quote_date || "—"}`)}">${priceCell(s || x || v || r)}</td>
+      <td class="nw">${s ? refCell(s) : v && v.ref ? refCell(v) : '<span class="na">—</span>'}</td>
       <td class="nw">${instBadges(instRow(c) || {}, 2)}</td>
       <td class="small">${M ? (sr.length > 1 ? '<span class="pos">两条线都有</span>' : esc(FN_TRACKS[sr[0]].t)) : ok === null ? "最后一层" : ok ? `<span class="pos">通过「${esc(nxt.t)}」</span>` : `<span class="muted">未过「${esc(nxt.t)}」</span>`}</td>
       <td>${BYCODE[c] || LT_BY[c] ? bkCtl(c) : '<span class="small" title="对比池只收 新兴筛选内和长期红利公司">—</span>'}</td></tr>`; }).join("")
-    || `<tr><td colspan="9" class="small">这一层没有公司</td></tr>`;
+    || `<tr><td colspan="10" class="small">这一层没有公司</td></tr>`;
   renderFnBt();
   bkSync();
 }
