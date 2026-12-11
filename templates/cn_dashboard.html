@@ -497,13 +497,13 @@
   </div>
   <div><div class="gt">页面分节</div>
     <ul>
+      <li><a class="sl gp" href="#g5" data-grp="sFn">零、本周候选</a><div class="gp-sub"><a class="sl" href="#sFn" data-sec="sFn">0.1 成长线 / 价值线最后一层</a></div></li>
       <li><a class="sl" href="#sChg" data-sec="sChg">本周变化</a></li>
       <li><a class="sl" href="#s1" data-sec="s1">总览 · 行业热度</a></li>
       <li><a class="sl gp" href="#g1" data-grp="sLt">一、长期红利</a><div class="gp-sub"><a class="sl" href="#sLt" data-sec="sLt">1.1 长期红利名单</a></div></li>
       <li><a class="sl gp" href="#g2" data-grp="s2,s4">二、新兴筛选</a><div class="gp-sub"><a class="sl" href="#s2" data-sec="s2">2.1 新兴公司筛选</a><a class="sl" href="#s4" data-sec="s4">2.2 研究优先级</a><a class="sl" href="#s4cy">　· 周期行业单列</a></div></li>
       <li><a class="sl gp" href="#g3" data-grp="sX,sVu">三、低估筛选</a><div class="gp-sub"><a class="sl" href="#sX" data-sec="sX">3.1 成长 × 低估</a><a class="sl" href="#sVu" data-sec="sVu">3.2 价值 × 低估</a></div></li>
       <li><a class="sl gp" href="#g4" data-grp="s3">四、基本面 / 交易标签</a><div class="gp-sub"><a class="sl" href="#s3" data-sec="s3">4.1 标签 · 机构动向</a></div></li>
-      <li><a class="sl gp" href="#g5" data-grp="sFn">五、逐层筛选</a><div class="gp-sub"><a class="sl" href="#sFn" data-sec="sFn">5.1 成长线 / 价值线</a></div></li>
       <li><a class="sl gp" href="#gT">工具</a><div class="gp-sub"><a class="sl" href="#sLk" data-sec="sLk">全市场速查</a><a class="sl" href="#sBk" data-sec="sBk"><span>对比池</span><span class="cnt" id="bkSideN" aria-label="对比池公司数">0</span></a><a class="sl" href="#sLg" data-sec="sLg">估值台账</a><a class="sl" href="#s6" data-sec="s6">个股评估卡</a></div></li>
       <li><a class="sl gp" href="#gA" data-grp="sDv">附录（默认收起）</a><div class="gp-sub"><a class="sl" href="#sDv" data-sec="sDv">红利筛选（5 年）</a></div></li>
       <li><a class="sl" href="#s5" data-sec="s5">数据与方法</a></li>
@@ -520,6 +520,43 @@
     <div class="chips" id="chips"><a href="../index.html">← 美股看板</a></div>
   </header>
   <div class="banner">研究工具，不构成投资建议。数据来自东方财富数据中心、巨潮资讯，非开放 API，可能有缺漏或延迟；所有标签和排序都是按下文写明的规则自动生成的，只用来决定先研究谁。</div>
+  <div class="grp-band" id="g5"><span class="gb-n">零</span><h2 class="gb-t">本周候选</h2><span class="gb-s">先看质量（季报体检 / 价值通道），再看价格（参考价格区间 / PEG / 隐含增速）；机构动向在成长线只作参考，在价值线是最后一层</span></div>
+
+  <section id="sFn" aria-labelledby="fnTitle">
+    <h2 id="fnTitle"><span class="step-tag">0.1</span>本周候选 · 成长线 / 价值线最后一层</h2>
+    <p class="lead" id="fnLead"></p>
+    <div class="fn-tracks" id="fnTracks"></div>
+    <p class="small" id="fnSeen" style="margin:8px 0 0"></p>
+    <div class="fnf" id="fnF" role="group" aria-label="本周候选表格筛选">
+      <span class="grp"><b>来源</b><select id="fnfSrc"><option value="">全部</option><option value="both">两条线都有</option><option value="g">在成长线最后一层</option><option value="v">在价值线最后一层</option></select></span>
+      <span class="grp"><b>标签</b><select id="fnfLb"><option value="">全部</option><option value="偏价值">基本面支撑</option><option value="中性">中性</option><option value="偏博弈">交易驱动</option><option value="none">没有标签（不在新兴筛选）</option></select></span>
+      <span class="grp"><b>机构动向</b><select id="fnfInst"><option value="">不限</option><option value="any">北向 / 社保本季新进或增持</option><option value="up2">连续 ≥ 2 季</option><option value="first">第一个季度加仓</option><option value="none">没有加仓信号</option></select></span>
+      <span class="grp"><b>季报体检</b><span id="fnfQc"></span></span>
+      <span class="grp"><b>参考价格区间</b><span id="fnfRw"></span></span>
+      <span class="grp"><label><input type="checkbox" id="fnfNoFlag">排除有异常标注的</label></span>
+      <span class="grp"><b>市值</b><span id="fnfCap"></span></span>
+      <span class="grp"><input type="search" id="fnfQ" placeholder="代码 / 名称" size="10" aria-label="搜索代码或名称"><button type="button" class="linkbtn" id="fnfClr">清除筛选</button></span>
+    </div>
+    <h3 id="fnCap" style="margin:8px 0 6px;font-size:15px"></h3>
+    <div class="tscroll"><table><thead><tr><th scope="col">代码 · 名称</th><th scope="col">行业 · 标签</th><th scope="col" class="n">营收同比</th><th scope="col" class="n">ROE 中位数 · 通道排名</th>
+      <th scope="col">季报体检 · 估值依据</th><th scope="col" class="n">现价</th><th scope="col" class="n">市值 · 档位</th><th scope="col">参考价格区间</th><th scope="col">机构动向</th><th scope="col" id="fnNextH">下一层</th><th scope="col">对比</th></tr></thead><tbody id="fnBody"></tbody></table></div>
+    <details class="grp" style="margin-top:12px"><summary>买入前人工核对 · 复查规则 <span class="small">规则筛不出来、每家都要自己看的部分</span></summary><div class="grp-body small">
+      <ol>
+        <li><b>业务</b>：靠什么赚钱，增长来自哪里（新产品、提价、并购，还是一次性订单）。</li>
+        <li><b>一次性因素</b>：扣非和净利的差距、政府补助、资产处置；季报体检的扣分项逐条看原因（鼠标停在档位上可以看到）。</li>
+        <li><b>行业和竞争</b>：同行是不是也在增长，有没有大规模扩产、价格战。</li>
+        <li><b>管理层和治理</b>：减持、质押、关联交易、问询函（新兴筛选的风险门禁只是粗筛，要看原文）。</li>
+        <li><b>价格</b>：现价在参考价格区间的什么位置；利润如果下滑 30%，区间会跟着下移多少。</li>
+        <li><b>分散</b>：回测里最后一层的个股中位数为负，超额来自少数大涨的公司，不要集中在一两只。</li>
+      </ol>
+      <p><b>复查规则</b>（对比池里自动标出，只是提醒，不是卖出信号，还没有回测）：季报体检掉到第三 / 四档；现价高于自身历史 80% 分位；扣非亏损；不在两条线的最后一层；风险门禁 ⚠ ≥ 2。</p>
+    </div></details>
+    <details class="grp" style="margin-top:8px"><summary>历史检验 <span class="small">每一层和候选层在 2021–2026 共 16 期的表现，说明为什么是现在这几层</span></summary><div class="grp-body">
+    <div id="fnBt"></div>
+    <p class="note" id="fnNote"></p>
+    </div></details>
+  </section>
+
   <section id="sChg" aria-labelledby="chgTitle">
     <h2 id="chgTitle"><span class="step-tag">Δ</span>本周变化</h2>
     <p class="lead" id="chgLead"></p>
@@ -528,7 +565,7 @@
 
   <div class="sticky">
     <nav class="steps" aria-label="页面分节">
-      <a href="#s1">行业热度</a><a href="#g1" data-grp="sLt">一 长期红利</a><a href="#g2" data-grp="s2,s4">二 新兴筛选</a><a href="#g3" data-grp="sX,sVu">三 低估筛选</a><a href="#g4" data-grp="s3">四 基本面 / 交易标签</a><a href="#g5" data-grp="sFn">五 逐层筛选</a><a href="#sLk">速查</a><a href="#sBk">对比池 <span id="bkStepN">0</span></a><a href="#sLg">估值台账</a><a href="#s6">评估卡</a><a href="#s5">数据与方法</a>
+      <a href="#g5" data-grp="sFn">零 本周候选</a><a href="#s1">行业热度</a><a href="#g1" data-grp="sLt">一 长期红利</a><a href="#g2" data-grp="s2,s4">二 新兴筛选</a><a href="#g3" data-grp="sX,sVu">三 低估筛选</a><a href="#g4" data-grp="s3">四 基本面 / 交易标签</a><a href="#sLk">速查</a><a href="#sBk">对比池 <span id="bkStepN">0</span></a><a href="#sLg">估值台账</a><a href="#s6">评估卡</a><a href="#s5">数据与方法</a>
     </nav>
   </div>
 
@@ -646,29 +683,6 @@
     <div id="instX" style="margin-top:14px"></div>
   </section>
 
-  <div class="grp-band" id="g5"><span class="gb-n">五</span><h2 class="gb-t">逐层筛选</h2><span class="gb-s">把上面的筛选按顺序串起来：成长线和价值线各自逐层缩小，默认列出两条线最后一层合并去重后的名单</span></div>
-
-  <section id="sFn" aria-labelledby="fnTitle">
-    <h2 id="fnTitle"><span class="step-tag">5.1</span>逐层筛选 · 成长线 / 价值线</h2>
-    <p class="lead" id="fnLead"></p>
-    <div class="fn-tracks" id="fnTracks"></div>
-    <div class="fnf" id="fnF" role="group" aria-label="5.1 表格筛选">
-      <span class="grp"><b>来源</b><select id="fnfSrc"><option value="">全部</option><option value="both">两条线都有</option><option value="g">在成长线最后一层</option><option value="v">在价值线最后一层</option></select></span>
-      <span class="grp"><b>标签</b><select id="fnfLb"><option value="">全部</option><option value="偏价值">基本面支撑</option><option value="中性">中性</option><option value="偏博弈">交易驱动</option><option value="none">没有标签（不在新兴筛选）</option></select></span>
-      <span class="grp"><b>机构动向</b><select id="fnfInst"><option value="">不限</option><option value="any">北向 / 社保本季新进或增持</option><option value="up2">连续 ≥ 2 季</option><option value="first">第一个季度加仓</option><option value="none">没有加仓信号</option></select></span>
-      <span class="grp"><b>季报体检</b><span id="fnfQc"></span></span>
-      <span class="grp"><b>参考价格区间</b><span id="fnfRw"></span></span>
-      <span class="grp"><label><input type="checkbox" id="fnfNoFlag">排除有异常标注的</label></span>
-      <span class="grp"><b>市值</b><span id="fnfCap"></span></span>
-      <span class="grp"><input type="search" id="fnfQ" placeholder="代码 / 名称" size="10" aria-label="搜索代码或名称"><button type="button" class="linkbtn" id="fnfClr">清除筛选</button></span>
-    </div>
-    <h3 id="fnCap" style="margin:8px 0 6px;font-size:15px"></h3>
-    <div class="tscroll"><table><thead><tr><th scope="col">代码 · 名称</th><th scope="col">行业 · 标签</th><th scope="col" class="n">营收同比</th><th scope="col" class="n">ROE 中位数 · 通道排名</th>
-      <th scope="col">季报体检 · 估值依据</th><th scope="col" class="n">现价</th><th scope="col" class="n">市值 · 档位</th><th scope="col">参考价格区间</th><th scope="col">机构动向</th><th scope="col" id="fnNextH">下一层</th><th scope="col">对比</th></tr></thead><tbody id="fnBody"></tbody></table></div>
-    <div id="fnBt" style="margin-top:14px"></div>
-    <p class="note" id="fnNote"></p>
-  </section>
-
   <div class="grp-band tools" id="gT"><span class="gb-n">工</span><h2 class="gb-t">工具</h2><span class="gb-s">速查 · 对比 · 台账 · 评估卡</span></div>
 
   <section id="sLk" aria-labelledby="lkTitle">
@@ -694,6 +708,7 @@
       </div>
       <div class="bk-ws" role="group" aria-label="评分维度权重"><span class="gt">维度权重</span><span id="bkWs"></span>
         <button type="button" class="btn ghost" id="bkWReset">恢复默认权重</button></div>
+      <div class="small" id="bkRev" style="margin:4px 0 8px"></div>
       <div class="tscroll" id="bkMainT"><table><thead><tr id="bkHead"></tr></thead><tbody id="bkBody"></tbody></table></div>
       <div id="bkLtWrap" hidden>
         <h3 id="bkLtTitle">长期红利对比 · <span id="bkLtN">0</span> 家 <span class="small">（池内属于 10Y 长期红利的公司，按 10 年口径比较）</span></h3>
@@ -2900,6 +2915,10 @@ function renderBk() {
   const n = BK.items.length;
   $("bkEmpty").hidden = n > 0; $("bkMain").hidden = !n;
   if (!n) { $("bkHead").innerHTML = ""; $("bkBody").innerHTML = ""; bkView = []; $("bkEmptyErr").textContent = bkErr ? " " + bkErr : ""; return; }
+  const rv = BK.items.map(x => [x.code, bkReview(x.code)]).filter(([, w]) => w.length);
+  $("bkRev").innerHTML = `<b>复查提醒</b>（季报体检第三 / 四档、现价高于历史 80% 分位、扣非亏损、不在两条线最后一层、风险门禁 ⚠ ≥ 2；只是提醒，没有回测）：`
+    + (rv.length ? `池内 ${n} 家里 ${rv.length} 家触发——` + rv.map(([c, w]) => `<b>${esc(c)}</b> ${esc(bkName(c) || (VC_BY[c] || {}).name || "")}：${esc(w.join("、"))}`).join("；")
+      : `池内 ${n} 家目前都没有触发。`);
   const all = BK.items.map((x, i) => ({x, i: i + 1, r: BYCODE[x.code] || null}));
   const isVcOnly = c => !BYCODE[c] && !LT_BY[c] && !!VC_BY[c];
   const found = all.filter(e => e.r), miss = all.filter(e => !e.r && !LT_BY[e.x.code] && !VC_BY[e.x.code]);
@@ -3443,6 +3462,31 @@ function fnfInit() {
   $("fnfClr").onclick = () => { Object.assign(FNF, JSON.parse(JSON.stringify(FNF0))); fnfSave(); fnfInit(); renderFn(); };
 }
 const fnfActive = () => !!(FNF.src || FNF.lb || FNF.inst || FNF.qc.length || FNF.rw.length || FNF.nof || FNF.cap.length || (FNF.q || "").trim());
+// 本周候选 entered / left: the merged final list is remembered per data date in THIS browser (last 4 dates), display only
+const FN_SEEN_KEY = "industry-radar-fn-seen-cn-v1";
+let FN_FIN = null;   // Set of today's merged final-layer codes (for the basket review reminders)
+function fnSeenTxt(merged) {
+  const qd = D.quote_date || ""; let j = {};
+  try { j = JSON.parse(localStorage.getItem(FN_SEEN_KEY) || "{}") || {}; } catch (e) { j = {}; }
+  const d = j.d && typeof j.d === "object" ? j.d : {}; d[qd] = merged;
+  const ks = Object.keys(d).sort(); while (ks.length > 4) delete d[ks.shift()];
+  try { localStorage.setItem(FN_SEEN_KEY, JSON.stringify({d})); } catch (e) { /* private mode */ }
+  const prev = ks.filter(k => k < qd).pop();
+  if (!prev) return `本浏览器第一次记录这份名单（数据日期 ${esc(qd)}）。下次数据更新后，这里会列出新进入和退出的公司。`;
+  const P = new Set(d[prev]), C = new Set(merged), inn = merged.filter(c => !P.has(c)), out = d[prev].filter(c => !C.has(c));
+  const nm = a => a.slice(0, 30).map(c => `${esc(c)} ${esc((instRow(c) || LK_BY[c] || {}).name || "")}`).join("、") + (a.length > 30 ? ` … 另 ${a.length - 30} 家` : "");
+  return `<b>和本浏览器上次看到的数据日期 ${esc(prev)} 相比</b>：新进入 ${inn.length} 家${inn.length ? `（${nm(inn)}）` : ""}；退出 ${out.length} 家${out.length ? `（${nm(out)}）` : ""}。只描述名单变化，不是买卖信号。`;
+}
+// review reminders for basket items (display only, not backtested): current state, not a change since the item was added
+function bkReview(c) {
+  const w = [], q = qcOf(c), x = fnRef(c), r = rowOf(c) || VC_BY[c];
+  if (q && q.t >= 3) w.push(`季报体检${QC_T[q.t]}`);
+  if (x && x.w === "high") w.push("现价高于历史 80% 分位");
+  if (x && (x.f || []).includes("lossd")) w.push("扣非亏损");
+  if (FN_FIN && !FN_FIN.has(c)) w.push("不在两条线最后一层");
+  if (r && r.warn_n != null && r.warn_n >= 2) w.push(`风险门禁 ⚠ ${r.warn_n}`);
+  return w;
+}
 function renderFn() {
   if (!$("fnTracks")) return;
   if (!fnfInit.done) { fnfInit.done = true; fnfInit(); }
@@ -3456,6 +3500,7 @@ function renderFn() {
     <div class="fn-final"><b>走到最后一层：</b>${finalNames(k)}</div></div>`).join("");
   const fin = Object.fromEntries(Object.keys(FN_TRACKS).map(k => [k, res[k][res[k].length - 1]]));
   const both = fin.g.filter(c => fin.v.includes(c)), merged = [...new Set([...fin.g, ...fin.v])];
+  if (!FN_FIN) { FN_FIN = new Set(merged); if (QCM.ok) $("fnSeen").innerHTML = fnSeenTxt(merged); else $("fnSeen").textContent = ""; }
   $("fnTracks").innerHTML += `<div class="fn-merge"><button type="button" class="fn-step" data-fn="m|0" aria-pressed="${fnS.t === "m"}"><b>${merged.length}</b><span>两条线最后一层合并去重（成长线 ${fin.g.length} + 价值线 ${fin.v.length}${both.length ? `，两条线都有 ${both.length}` : ""}）</span></button>
     <span class="small muted">默认显示这张合并表；点上面任一层的数字看那一层的公司</span></div>`;
   $("fnTracks").querySelectorAll("[data-fn]").forEach(b => b.onclick = () => { const [t, i] = b.dataset.fn.split("|"); Object.assign(fnS, {t, i: +i}); renderFn(); });
