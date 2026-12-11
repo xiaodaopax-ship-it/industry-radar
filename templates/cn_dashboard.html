@@ -202,6 +202,10 @@
   .fn-final { margin-top:8px; font-size:12.5px; line-height:1.9; }
   .fn-merge { grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
   .fn-merge .fn-step { flex-direction:row; align-items:baseline; gap:6px; }
+  .fnf { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; margin:12px 0 4px; padding:8px 10px; border:1px solid var(--line); border-radius:var(--r2); font-size:12.5px; }
+  .fnf label { display:inline-flex; align-items:center; gap:3px; white-space:nowrap; }
+  .fnf .grp { display:inline-flex; flex-wrap:wrap; align-items:center; gap:2px 8px; }
+  .fnf .grp > b { font-weight:600; margin-right:2px; }
   table.ih td, table.ih th { font-size:12px; } table.ih td.n { white-space:nowrap; }
   .chk { display:grid; grid-template-columns:18px 120px 1fr; gap:4px; font-size:12.5px; padding:3px 0; border-bottom:1px solid var(--line); }
 
@@ -648,9 +652,19 @@
     <h2 id="fnTitle"><span class="step-tag">5.1</span>逐层筛选 · 成长线 / 价值线</h2>
     <p class="lead" id="fnLead"></p>
     <div class="fn-tracks" id="fnTracks"></div>
-    <h3 id="fnCap" style="margin:14px 0 6px;font-size:15px"></h3>
+    <div class="fnf" id="fnF" role="group" aria-label="5.1 表格筛选">
+      <span class="grp"><b>来源</b><select id="fnfSrc"><option value="">全部</option><option value="both">两条线都有</option><option value="g">在成长线最后一层</option><option value="v">在价值线最后一层</option></select></span>
+      <span class="grp"><b>标签</b><select id="fnfLb"><option value="">全部</option><option value="偏价值">基本面支撑</option><option value="中性">中性</option><option value="偏博弈">交易驱动</option><option value="none">没有标签（不在新兴筛选）</option></select></span>
+      <span class="grp"><b>机构动向</b><select id="fnfInst"><option value="">不限</option><option value="any">北向 / 社保本季新进或增持</option><option value="up2">连续 ≥ 2 季</option><option value="first">第一个季度加仓</option><option value="none">没有加仓信号</option></select></span>
+      <span class="grp"><b>季报体检</b><span id="fnfQc"></span></span>
+      <span class="grp"><b>参考价格区间</b><span id="fnfRw"></span></span>
+      <span class="grp"><label><input type="checkbox" id="fnfNoFlag">排除有异常标注的</label></span>
+      <span class="grp"><b>市值</b><span id="fnfCap"></span></span>
+      <span class="grp"><input type="search" id="fnfQ" placeholder="代码 / 名称" size="10" aria-label="搜索代码或名称"><button type="button" class="linkbtn" id="fnfClr">清除筛选</button></span>
+    </div>
+    <h3 id="fnCap" style="margin:8px 0 6px;font-size:15px"></h3>
     <div class="tscroll"><table><thead><tr><th scope="col">代码 · 名称</th><th scope="col">行业 · 标签</th><th scope="col" class="n">营收同比</th><th scope="col" class="n">ROE 中位数 · 通道排名</th>
-      <th scope="col">季报体检 · 估值依据</th><th scope="col" class="n">现价</th><th scope="col">参考价格区间</th><th scope="col">机构动向</th><th scope="col" id="fnNextH">下一层</th><th scope="col">对比</th></tr></thead><tbody id="fnBody"></tbody></table></div>
+      <th scope="col">季报体检 · 估值依据</th><th scope="col" class="n">现价</th><th scope="col" class="n">市值 · 档位</th><th scope="col">参考价格区间</th><th scope="col">机构动向</th><th scope="col" id="fnNextH">下一层</th><th scope="col">对比</th></tr></thead><tbody id="fnBody"></tbody></table></div>
     <div id="fnBt" style="margin-top:14px"></div>
     <p class="note" id="fnNote"></p>
   </section>
@@ -3335,8 +3349,49 @@ function fnLayers(T) {   // [[codes passing layer 0], [.. layer 1], ...]
   T.layers.forEach(L => { cur = cur.filter(c => { try { return L.f(c); } catch (e) { return false; } }); out.push(cur); });
   return out;
 }
+// 5.1 table filters (display only: they hide rows, nothing else). Saved in this browser.
+const FNF_KEY = "industry-radar-fn-filter-cn-v1", FNF0 = {src: "", lb: "", inst: "", qc: [], rw: [], nof: false, cap: [], q: ""};
+const FNF = (() => { try { return {...FNF0, ...JSON.parse(localStorage.getItem(FNF_KEY) || "{}")}; } catch (e) { return {...FNF0}; } })();
+const fnfSave = () => { try { localStorage.setItem(FNF_KEY, JSON.stringify(FNF)); } catch (e) { /* private mode */ } };
+// market-cap groups over every quoted A share (same split as the backtest: smallest 40% / middle 20% / largest 40%)
+const CAP_CUT = (() => { const m = LK_ROWS.map(r => r.mcap).filter(v => v != null && v > 0).sort((a, b) => a - b);
+  return m.length ? [m[Math.floor(m.length * 0.4)], m[Math.floor(m.length * 0.6)]] : null; })();
+const CAP_T = {s: "小（最小 40%）", m: "中（中间 20%）", l: "大（最大 40%）"};
+const capOf = c => { const v = (LK_BY[c] || {}).mcap; if (v == null || !CAP_CUT) return null; return v < CAP_CUT[0] ? "s" : v < CAP_CUT[1] ? "m" : "l"; };
+const fnRef = c => BYCODE[c] ? refOf(BYCODE[c]) : VC_BY[c] && VC_BY[c].ref ? refOf(VC_BY[c]) : null;
+function fnPass(c, sr) {
+  const F = FNF, r = instRow(c) || {};
+  if (F.src === "both" && sr.length < 2) return false;
+  if ((F.src === "g" || F.src === "v") && !sr.includes(F.src)) return false;
+  if (F.lb) { const lb = (rowOf(c) || {}).label; if (F.lb === "none" ? !!lb : lb !== F.lb) return false; }
+  if (F.inst) { const sk = instSk(r); if ((F.inst === "any" && sk < 1) || (F.inst === "up2" && sk < 2) || (F.inst === "first" && sk !== 1) || (F.inst === "none" && sk > 0)) return false; }
+  if (F.qc.length && !F.qc.includes(String((qcOf(c) || {}).t))) return false;
+  const x = fnRef(c);
+  if (F.rw.length && !(x && x.w && F.rw.includes(x.w))) return false;
+  if (F.nof && !(x && x.z && !x.f.length)) return false;
+  if (F.cap.length && !F.cap.includes(capOf(c))) return false;
+  if (F.q) { const q = F.q.trim().toLowerCase(); if (q && !(c.includes(q) || String(r.name || "").toLowerCase().includes(q))) return false; }
+  return true;
+}
+function fnfInit() {
+  if (!$("fnF")) return;
+  const boxes = (id, key, items) => { $(id).innerHTML = items.map(([v, t]) => `<label><input type="checkbox" data-fnf="${key}" value="${esc(v)}"${FNF[key].includes(v) ? " checked" : ""}>${esc(t)}</label>`).join(""); };
+  boxes("fnfQc", "qc", Object.entries(QC_T));
+  boxes("fnfRw", "rw", Object.entries(REF_W).map(([k, w]) => [k, w[0]]));
+  boxes("fnfCap", "cap", Object.entries(CAP_T));
+  if (CAP_CUT) $("fnfCap").title = `全部 A 股按总市值分组：< ${num(CAP_CUT[0], 0)} 亿为小，${num(CAP_CUT[0], 0)}–${num(CAP_CUT[1], 0)} 亿为中，≥ ${num(CAP_CUT[1], 0)} 亿为大`;
+  const sel = {fnfSrc: "src", fnfLb: "lb", fnfInst: "inst"};
+  Object.entries(sel).forEach(([id, k]) => { $(id).value = FNF[k]; $(id).onchange = () => { FNF[k] = $(id).value; fnfSave(); renderFn(); }; });
+  $("fnfNoFlag").checked = FNF.nof; $("fnfNoFlag").onchange = () => { FNF.nof = $("fnfNoFlag").checked; fnfSave(); renderFn(); };
+  $("fnfQ").value = FNF.q; $("fnfQ").oninput = debounce(() => { FNF.q = $("fnfQ").value; fnfSave(); renderFn(); }, 150);
+  $("fnF").addEventListener("change", ev => { const b = ev.target.closest("[data-fnf]"); if (!b) return;
+    FNF[b.dataset.fnf] = [...$("fnF").querySelectorAll(`[data-fnf="${b.dataset.fnf}"]:checked`)].map(e => e.value); fnfSave(); renderFn(); });
+  $("fnfClr").onclick = () => { Object.assign(FNF, JSON.parse(JSON.stringify(FNF0))); fnfSave(); fnfInit(); renderFn(); };
+}
+const fnfActive = () => !!(FNF.src || FNF.lb || FNF.inst || FNF.qc.length || FNF.rw.length || FNF.nof || FNF.cap.length || (FNF.q || "").trim());
 function renderFn() {
   if (!$("fnTracks")) return;
+  if (!fnfInit.done) { fnfInit.done = true; fnfInit(); }
   const nAll = (D.counts || {}).quotes;
   const res = Object.fromEntries(Object.entries(FN_TRACKS).map(([k, T]) => [k, fnLayers(T)]));
   const finalNames = (k) => { const L = res[k][res[k].length - 1];
@@ -3352,14 +3407,15 @@ function renderFn() {
   $("fnTracks").querySelectorAll("[data-fn]").forEach(b => b.onclick = () => { const [t, i] = b.dataset.fn.split("|"); Object.assign(fnS, {t, i: +i}); renderFn(); });
   const M = fnS.t === "m", T = FN_TRACKS[M ? "g" : fnS.t], L = M ? null : T.layers[fnS.i], nxt = M ? null : T.layers[fnS.i + 1], codes = M ? merged : res[fnS.t][fnS.i];
   const src = c => [fin.g.includes(c) ? "g" : "", fin.v.includes(c) ? "v" : ""].filter(Boolean);
+  const shown = codes.filter(c => fnPass(c, src(c))), fTxt = fnfActive() ? ` · <span class="pos">筛选后 ${shown.length} / ${codes.length} 家</span>` : "";
   $("fnLead").innerHTML = `每一层只保留上一层通过、并满足这一层规则的公司，这里不新增打分。点任一层的数字，在下表列出这一层的公司（“下一层”一列说明它是否通过下一层）。
     <b>成长线</b>：新兴筛选 → 季报体检第一档 → 估值合理；机构动向不淘汰，只决定排序（回测里成长股叠加机构连续加仓没有提高胜率）。
     <b>价值线</b>：价值通道 → 价值 × 低估 → 机构连续加仓（回测里价值通道内的机构连续加仓有正效果；季报体检这一层没有提高收益，所以价值线只在表里显示体检档位，第三 / 四档标黄，不淘汰）。
     两条线分开，因为价值线的公司大多增长低于 ${num(R.growth_yoy_min, 0)}%。${QCM.ok ? `季报体检截至 ${esc(QCM.latest)}（${esc(QCM.fetched_at)} 抓取）。` : '<span class="warn">本周没有季报体检数据（python -m cn qcheck），体检层为 0 家。</span>'}`;
-  $("fnCap").innerHTML = M ? `两条线最后一层 · 合并去重 ${codes.length} 家 <span class="small muted">成长线「${esc(FN_TRACKS.g.layers.at(-1).t)}」${fin.g.length} 家 + 价值线「${esc(FN_TRACKS.v.layers.at(-1).t)}」${fin.v.length} 家${both.length ? `，重复 ${both.length} 家只列一次` : ""}；“来源”一列标明出自哪条线</span>`
-    : `${esc(T.t)} · 第 ${fnS.i + 1} 层「${esc(L.t)}」${codes.length} 家 <span class="small muted">${esc(L.d)}</span>`;
+  $("fnCap").innerHTML = (M ? `两条线最后一层 · 合并去重 ${codes.length} 家${fTxt} <span class="small muted">成长线「${esc(FN_TRACKS.g.layers.at(-1).t)}」${fin.g.length} 家 + 价值线「${esc(FN_TRACKS.v.layers.at(-1).t)}」${fin.v.length} 家${both.length ? `，重复 ${both.length} 家只列一次` : ""}；“来源”一列标明出自哪条线</span>`
+    : `${esc(T.t)} · 第 ${fnS.i + 1} 层「${esc(L.t)}」${codes.length} 家${fTxt} <span class="small muted">${esc(L.d)}</span>`);
   $("fnNextH").textContent = M ? "来源" : "下一层";
-  const rows = codes.map(c => ({c, r: instRow(c) || {}, s: BYCODE[c], v: VC_BY[c], x: rowOf(c), ok: nxt ? (() => { try { return nxt.f(c); } catch (e) { return false; } })() : null, sk: instSk(instRow(c)), sr: M ? src(c) : []}))
+  const rows = shown.map(c => ({c, r: instRow(c) || {}, s: BYCODE[c], v: VC_BY[c], x: rowOf(c), ok: nxt ? (() => { try { return nxt.f(c); } catch (e) { return false; } })() : null, sk: instSk(instRow(c)), sr: M ? src(c) : []}))
     .sort((a, b) => b.sr.length - a.sr.length || (b.ok === true) - (a.ok === true) || b.sk - a.sk || ((qcOf(a.c) || {}).s ?? 9) - ((qcOf(b.c) || {}).s ?? 9) || ((a.v || {}).rank ?? 9999) - ((b.v || {}).rank ?? 9999) || ((b.s || {}).rev_yoy ?? -999) - ((a.s || {}).rev_yoy ?? -999));
   $("fnBody").innerHTML = rows.slice(0, 200).map(({c, r, s, v, x, ok, sk, sr}) => { const lb = (x || {}).label, q = qcOf(c),
       lw = M ? [...(sr.includes("g") ? valWhy(c) : []), ...(sr.includes("v") ? lowWhy(c) : [])] : fnS.t === "g" ? valWhy(c) : lowWhy(c);
@@ -3369,11 +3425,12 @@ function renderFn() {
       <td class="small">${q ? `<span class="tag ${q.t === 1 ? "t-acc" : q.t >= 3 ? "t-warn" : ""}" title="${esc(q.f.length ? "扣分项：" + q.f.join("、") : "没有扣分项")}">${esc(QC_T[q.t])}</span>` : '<span class="na">—</span>'}
         <div>${lw.length ? esc(lw.join("；")) : '<span class="na">—</span>'}</div></td>
       <td class="n nw" title="${esc(`行情日期 ${D.quote_date || "—"}`)}">${priceCell(s || x || v || r)}</td>
+      <td class="n nw">${(LK_BY[c] || {}).mcap != null ? `${num(LK_BY[c].mcap, 0)} 亿<div class="small">${esc((CAP_T[capOf(c)] || "").slice(0, 1))}</div>` : "—"}</td>
       <td class="nw">${s ? refCell(s) : v && v.ref ? refCell(v) : '<span class="na">—</span>'}</td>
       <td class="nw">${instBadges(instRow(c) || {}, 2)}</td>
       <td class="small">${M ? (sr.length > 1 ? '<span class="pos">两条线都有</span>' : esc(FN_TRACKS[sr[0]].t)) : ok === null ? "最后一层" : ok ? `<span class="pos">通过「${esc(nxt.t)}」</span>` : `<span class="muted">未过「${esc(nxt.t)}」</span>`}</td>
       <td>${BYCODE[c] || LT_BY[c] ? bkCtl(c) : '<span class="small" title="对比池只收 新兴筛选内和长期红利公司">—</span>'}</td></tr>`; }).join("")
-    || `<tr><td colspan="10" class="small">这一层没有公司</td></tr>`;
+    || `<tr><td colspan="11" class="small">${codes.length ? "筛选后没有公司（点“清除筛选”恢复）" : "这一层没有公司"}</td></tr>`;
   renderFnBt();
   bkSync();
 }
