@@ -200,6 +200,8 @@
   .fn-step b { font-size:17px; } .fn-step span { font-size:11.5px; opacity:.85; }
   .fn-arrow { align-self:center; opacity:.6; }
   .fn-final { margin-top:8px; font-size:12.5px; line-height:1.9; }
+  .fn-merge { grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .fn-merge .fn-step { flex-direction:row; align-items:baseline; gap:6px; }
   table.ih td, table.ih th { font-size:12px; } table.ih td.n { white-space:nowrap; }
   .chk { display:grid; grid-template-columns:18px 120px 1fr; gap:4px; font-size:12.5px; padding:3px 0; border-bottom:1px solid var(--line); }
 
@@ -640,7 +642,7 @@
     <div id="instX" style="margin-top:14px"></div>
   </section>
 
-  <div class="grp-band" id="g5"><span class="gb-n">五</span><h2 class="gb-t">逐层筛选</h2><span class="gb-s">把上面的筛选按顺序串起来：成长线和价值线各自逐层缩小，最后一层看北向 / 社保是否连续加仓</span></div>
+  <div class="grp-band" id="g5"><span class="gb-n">五</span><h2 class="gb-t">逐层筛选</h2><span class="gb-s">把上面的筛选按顺序串起来：成长线和价值线各自逐层缩小，默认列出两条线最后一层合并去重后的名单</span></div>
 
   <section id="sFn" aria-labelledby="fnTitle">
     <h2 id="fnTitle"><span class="step-tag">5.1</span>逐层筛选 · 成长线 / 价值线</h2>
@@ -648,7 +650,7 @@
     <div class="fn-tracks" id="fnTracks"></div>
     <h3 id="fnCap" style="margin:14px 0 6px;font-size:15px"></h3>
     <div class="tscroll"><table><thead><tr><th scope="col">代码 · 名称</th><th scope="col">行业 · 标签</th><th scope="col" class="n">营收同比</th><th scope="col" class="n">ROE 中位数 · 通道排名</th>
-      <th scope="col">季报体检 · 估值依据</th><th scope="col">参考价格区间</th><th scope="col">机构动向</th><th scope="col">下一层</th><th scope="col">对比</th></tr></thead><tbody id="fnBody"></tbody></table></div>
+      <th scope="col">季报体检 · 估值依据</th><th scope="col">参考价格区间</th><th scope="col">机构动向</th><th scope="col" id="fnNextH">下一层</th><th scope="col">对比</th></tr></thead><tbody id="fnBody"></tbody></table></div>
     <div id="fnBt" style="margin-top:14px"></div>
     <p class="note" id="fnNote"></p>
   </section>
@@ -3302,8 +3304,9 @@ const lowWhy = c => { const g = baseGap(c), v = VC_BY[c], w = [];
   if (g != null && g >= VU_R.x_gap_min * 100 && !(v && v.recent_drop)) w.push(`Base 估值高于现价 ${num(g, 0)}%`);
   if (isVu(v)) w.push(v.ig_gap != null ? `隐含增速比历史低 ${num(-v.ig_gap, 1)}pt` : "隐含增速 < −30%");
   return w; };
-// v2 (2026-12): 成长线 = 新兴筛选 → 季报体检第一档 → 估值合理, 机构动向只排序; 价值线 = 价值通道 → 价值 × 低估 → 季报体检
-// 第一 / 二档 → 机构连续加仓 (backtests: growth + institution streak did not help, value channel + streak did)
+// v2 (2026-12): 成长线 = 新兴筛选 → 季报体检第一档 → 估值合理, 机构动向只排序; 价值线 = 价值通道 → 价值 × 低估 → 机构连续
+// 加仓 (backtests: growth + institution streak did not help; in the value line the health-check layer added nothing, so it
+// is shown as a column there instead of filtering)
 const QCM = D.qc_meta || {};
 const qcOf = c => (BYCODE[c] || XROW[c] || {}).qc || (VC_BY[c] || {}).qc || null;
 const REF_BAD = ["hist", "spike", "far", "short", "dcf", "lossd"];
@@ -3321,13 +3324,12 @@ const FN_TRACKS = {
     {k: "em", t: "新兴筛选", d: `营收同比 ≥ ${num(R.growth_yoy_min, 0)}%、非 ST / 金融、营收达标`, f: c => !!BYCODE[c], sec: "s2"},
     {k: "qc", t: "季报体检第一档", d: "扣非为正且同比不降、扣非 / 净利 ≥ 0.7、现金流达标、毛利率无异常、扣非 PE ≤ 60、非周期等 13 项都不扣分", f: c => (qcOf(c) || {}).t === 1, sec: "s2"},
     {k: "val", t: "估值合理", d: "参考价格区间在历史中位及以下且没有失真 / 暴增 / 远低于区间 / 现金流偏低等标注，或扣非 PEG ≤ 1（只在扣非同比 0~100% 时计算）", f: c => valOk(c), sec: "s2"}]},
-  v: {t: "价值线", d: "不要求增长，先看长期质量和估值", base: () => VCR.map(r => r.code), layers: [
+  v: {t: "价值线", d: "不要求增长，先看长期质量和估值；季报体检只展示、不淘汰", base: () => VCR.map(r => r.code), layers: [
     {k: "vc", t: "价值通道", d: "5 年 ROE、自由现金流、现金转化、负债、商誉都过关", f: c => !!VC_BY[c], sec: "sVu"},
     {k: "vu", t: "价值 × 低估", d: `非周期、无近期净利下滑、隐含增速比历史低 ≥ ${num(-VU_R.ig_gap_max, 0)}pt（3.2 默认）`, f: c => isVu(VC_BY[c]), sec: "sVu"},
-    {k: "qc", t: "季报体检第一 / 二档", d: "最多扣 1 分（例如只有低基数或现金流偏弱其中一项）", f: c => [1, 2].includes((qcOf(c) || {}).t), sec: "sVu"},
     {k: "sig", t: "机构连续加仓", d: `北向或社保连续 ≥ ${SIG_MIN} 季新进或增持（前十大流通股东）`, f: c => instSk(instRow(c)) >= SIG_MIN, sec: "s3"}]},
 };
-const fnS = {t: "g", i: 2};
+const fnS = {t: "m", i: 0};   // "m" = both tracks' last layers merged (default)
 function fnLayers(T) {   // [[codes passing layer 0], [.. layer 1], ...]
   const out = []; let cur = T.base();
   T.layers.forEach(L => { cur = cur.filter(c => { try { return L.f(c); } catch (e) { return false; } }); out.push(cur); });
@@ -3343,16 +3345,24 @@ function renderFn() {
     <div class="fn-steps"><button type="button" class="fn-step" disabled><b>${esc(nAll ?? "—")}</b><span>全市场</span></button>
     ${T.layers.map((L, i) => `<span class="fn-arrow" aria-hidden="true">→</span><button type="button" class="fn-step" data-fn="${k}|${i}" aria-pressed="${fnS.t === k && fnS.i === i}" title="${esc(L.d)}"><b>${res[k][i].length}</b><span>${esc(L.t)}</span></button>`).join("")}</div>
     <div class="fn-final"><b>走到最后一层：</b>${finalNames(k)}</div></div>`).join("");
+  const fin = Object.fromEntries(Object.keys(FN_TRACKS).map(k => [k, res[k][res[k].length - 1]]));
+  const both = fin.g.filter(c => fin.v.includes(c)), merged = [...new Set([...fin.g, ...fin.v])];
+  $("fnTracks").innerHTML += `<div class="fn-merge"><button type="button" class="fn-step" data-fn="m|0" aria-pressed="${fnS.t === "m"}"><b>${merged.length}</b><span>两条线最后一层合并去重（成长线 ${fin.g.length} + 价值线 ${fin.v.length}${both.length ? `，两条线都有 ${both.length}` : ""}）</span></button>
+    <span class="small muted">默认显示这张合并表；点上面任一层的数字看那一层的公司</span></div>`;
   $("fnTracks").querySelectorAll("[data-fn]").forEach(b => b.onclick = () => { const [t, i] = b.dataset.fn.split("|"); Object.assign(fnS, {t, i: +i}); renderFn(); });
-  const T = FN_TRACKS[fnS.t], L = T.layers[fnS.i], nxt = T.layers[fnS.i + 1], codes = res[fnS.t][fnS.i];
+  const M = fnS.t === "m", T = FN_TRACKS[M ? "g" : fnS.t], L = M ? null : T.layers[fnS.i], nxt = M ? null : T.layers[fnS.i + 1], codes = M ? merged : res[fnS.t][fnS.i];
+  const src = c => [fin.g.includes(c) ? "g" : "", fin.v.includes(c) ? "v" : ""].filter(Boolean);
   $("fnLead").innerHTML = `每一层只保留上一层通过、并满足这一层规则的公司，这里不新增打分。点任一层的数字，在下表列出这一层的公司（“下一层”一列说明它是否通过下一层）。
     <b>成长线</b>：新兴筛选 → 季报体检第一档 → 估值合理；机构动向不淘汰，只决定排序（回测里成长股叠加机构连续加仓没有提高胜率）。
-    <b>价值线</b>：价值通道 → 价值 × 低估 → 季报体检第一 / 二档 → 机构连续加仓（回测里价值通道内的机构连续加仓有正效果）。
+    <b>价值线</b>：价值通道 → 价值 × 低估 → 机构连续加仓（回测里价值通道内的机构连续加仓有正效果；季报体检这一层没有提高收益，所以价值线只在表里显示体检档位，第三 / 四档标黄，不淘汰）。
     两条线分开，因为价值线的公司大多增长低于 ${num(R.growth_yoy_min, 0)}%。${QCM.ok ? `季报体检截至 ${esc(QCM.latest)}（${esc(QCM.fetched_at)} 抓取）。` : '<span class="warn">本周没有季报体检数据（python -m cn qcheck），体检层为 0 家。</span>'}`;
-  $("fnCap").innerHTML = `${esc(T.t)} · 第 ${fnS.i + 1} 层「${esc(L.t)}」${codes.length} 家 <span class="small muted">${esc(L.d)}</span>`;
-  const rows = codes.map(c => ({c, r: instRow(c) || {}, s: BYCODE[c], v: VC_BY[c], x: rowOf(c), ok: nxt ? (() => { try { return nxt.f(c); } catch (e) { return false; } })() : null, sk: instSk(instRow(c))}))
-    .sort((a, b) => (b.ok === true) - (a.ok === true) || b.sk - a.sk || ((qcOf(a.c) || {}).s ?? 9) - ((qcOf(b.c) || {}).s ?? 9) || ((a.v || {}).rank ?? 9999) - ((b.v || {}).rank ?? 9999) || ((b.s || {}).rev_yoy ?? -999) - ((a.s || {}).rev_yoy ?? -999));
-  $("fnBody").innerHTML = rows.slice(0, 200).map(({c, r, s, v, x, ok, sk}) => { const lb = (x || {}).label, q = qcOf(c), lw = fnS.t === "g" ? valWhy(c) : lowWhy(c);
+  $("fnCap").innerHTML = M ? `两条线最后一层 · 合并去重 ${codes.length} 家 <span class="small muted">成长线「${esc(FN_TRACKS.g.layers.at(-1).t)}」${fin.g.length} 家 + 价值线「${esc(FN_TRACKS.v.layers.at(-1).t)}」${fin.v.length} 家${both.length ? `，重复 ${both.length} 家只列一次` : ""}；“来源”一列标明出自哪条线</span>`
+    : `${esc(T.t)} · 第 ${fnS.i + 1} 层「${esc(L.t)}」${codes.length} 家 <span class="small muted">${esc(L.d)}</span>`;
+  $("fnNextH").textContent = M ? "来源" : "下一层";
+  const rows = codes.map(c => ({c, r: instRow(c) || {}, s: BYCODE[c], v: VC_BY[c], x: rowOf(c), ok: nxt ? (() => { try { return nxt.f(c); } catch (e) { return false; } })() : null, sk: instSk(instRow(c)), sr: M ? src(c) : []}))
+    .sort((a, b) => b.sr.length - a.sr.length || (b.ok === true) - (a.ok === true) || b.sk - a.sk || ((qcOf(a.c) || {}).s ?? 9) - ((qcOf(b.c) || {}).s ?? 9) || ((a.v || {}).rank ?? 9999) - ((b.v || {}).rank ?? 9999) || ((b.s || {}).rev_yoy ?? -999) - ((a.s || {}).rev_yoy ?? -999));
+  $("fnBody").innerHTML = rows.slice(0, 200).map(({c, r, s, v, x, ok, sk, sr}) => { const lb = (x || {}).label, q = qcOf(c),
+      lw = M ? [...(sr.includes("g") ? valWhy(c) : []), ...(sr.includes("v") ? lowWhy(c) : [])] : fnS.t === "g" ? valWhy(c) : lowWhy(c);
     return `<tr><td class="nw">${coName(CARDS[c] ? codeCell(c) : s ? `<a href="#s2" data-lgjump="${esc(c)}">${esc(c)}</a>` : `<button type="button" class="linkbtn" data-vulk="${esc(c)}" title="没有评估卡：打开全市场速查">${esc(c)}</button>`, r.name || "")}</td>
       <td class="small">${esc((v || s || r).industry || "")}${lb ? `<div><span class="tag lb-${esc(lb)}">${esc(lbT(lb))}</span></div>` : ""}</td>
       <td class="n">${pc((s || x || v || {}).rev_yoy, 1)}</td><td class="n">${v ? `${vcP(v.roe_med)}<div class="small">${v.rank ? `第 ${v.rank}` : "周期不排名"}</div>` : "—"}</td>
@@ -3360,7 +3370,7 @@ function renderFn() {
         <div>${lw.length ? esc(lw.join("；")) : '<span class="na">—</span>'}</div></td>
       <td class="nw">${s ? refCell(s) : '<span class="na">—</span>'}</td>
       <td class="nw">${instBadges(instRow(c) || {}, 2)}</td>
-      <td class="small">${ok === null ? "最后一层" : ok ? `<span class="pos">通过「${esc(nxt.t)}」</span>` : `<span class="muted">未过「${esc(nxt.t)}」</span>`}</td>
+      <td class="small">${M ? (sr.length > 1 ? '<span class="pos">两条线都有</span>' : esc(FN_TRACKS[sr[0]].t)) : ok === null ? "最后一层" : ok ? `<span class="pos">通过「${esc(nxt.t)}」</span>` : `<span class="muted">未过「${esc(nxt.t)}」</span>`}</td>
       <td>${BYCODE[c] || LT_BY[c] ? bkCtl(c) : '<span class="small" title="对比池只收 新兴筛选内和长期红利公司">—</span>'}</td></tr>`; }).join("")
     || `<tr><td colspan="9" class="small">这一层没有公司</td></tr>`;
   renderFnBt();
@@ -3382,11 +3392,11 @@ function renderFnBt() {
     <div class="tscroll"><table class="ih"><thead><tr><th scope="col">层级（历史近似口径）</th><th scope="col" class="n">每期家数</th><th scope="col" class="n">3 个月超额</th><th scope="col" class="n">6 个月超额</th><th scope="col" class="n">6 个月为正的期数</th><th scope="col" class="n">t 值</th><th scope="col" class="n">个股跑赢比例</th></tr></thead><tbody>
     ${one("all", "全市场（基准）")}${one("g", "成长线 · 新兴筛选（营收同比 ≥ 20%）")}${one("g_q", "成长线 v2 · + 季报体检（近似）")}${one("g_q_v", "成长线 v2 · + 估值合理（最后一层）")}
     ${one("g_q_v_up2", "成长线 v2 · 最后一层中机构连续 ≥ 2 季")}${one("g_q_v_nosig", "成长线 v2 · 最后一层中无机构信号")}${one("g_f_vc_low_up2", "成长线 旧版最后一层（对照）")}
-    ${one("vc", "价值线 · 价值通道")}${one("vu", "价值线 · 价值 × 低估")}${one("vu_q", "价值线 v2 · + 季报体检（近似）")}${one("vu_q_up2", "价值线 v2 · + 机构连续 ≥ 2 季（最后一层）")}${one("vu_f_up2", "价值线 旧版最后一层（对照）")}
+    ${one("vc", "价值线 · 价值通道")}${one("vu", "价值线 · 价值 × 低估")}${one("vu_up2", "价值线 v2 · + 机构连续 ≥ 2 季（最后一层）")}${one("vu_q_up2", "价值线 · 再加季报体检第一 / 二档（对照，未采用）")}${one("vu_f_up2", "价值线 旧版最后一层（对照）")}
     </tbody></table></div>
     <div class="tscroll" style="margin-top:8px"><table class="ih"><thead><tr><th scope="col">同一层里有 / 没有机构信号（逐期相减）</th><th scope="col" class="n">3 个月差</th><th scope="col" class="n">3 个月为正</th><th scope="col" class="n">6 个月差</th><th scope="col" class="n">6 个月为正</th><th scope="col" class="n">t 值</th></tr></thead><tbody>
     ${pr("g_q_v-g_q", "成长线：估值合理层 − 上一层")}${pr("g_q_v_up2-g_q_v_nosig", "成长线最后一层：机构连续 ≥ 2 季 − 无信号")}${pr("g_q_v-g_f_vc_low", "成长线：新版最后一层 − 旧版第 4 层")}
-    ${pr("vu_q-vu", "价值线：季报体检层 − 上一层")}${pr("vc_up2-vc", "价值通道：机构连续 ≥ 2 季 − 全部")}${pr("vu_q_up2-vu_f_up2", "价值线：新版最后一层 − 旧版最后一层")}</tbody></table></div>`;
+    ${pr("vu_q-vu", "价值线：加季报体检 − 不加（未采用）")}${pr("vu_up2-vu_nosig", "价值 × 低估：机构连续 ≥ 2 季 − 无信号")}${pr("vc_up2-vc", "价值通道：机构连续 ≥ 2 季 − 全部")}</tbody></table></div>`;
   $("fnNote").innerHTML = `历史检验用的是近似口径：过去的新兴筛选按“营收同比 ≥ 20% 且营收达标”重建；“季报体检（近似）”= 年初至今扣非 > 0 且不低于去年同期、扣非 / 净利 ≥ 0.7、现金流 / 扣非 ≥ 0.5、毛利率同比升幅 ≤ 8pt 且较上期降幅 ≤ 4pt、扣非同比 ≤ 200%、0 < PE ≤ 60、非周期（页面用单季和 TTM，历史上没有存）；“估值合理（近似）”= PE 不高于行业中位数或扣非 PEG ≤ 1（页面用自身 5 年 PE 分位）；
     价值通道和价值 × 低估按同一套规则用信号日之前已披露的 5 个财年重算（财务数据为今天的口径，含追溯调整）；低估层用隐含增速口径（3.1 的 Base 估值依赖页面参数，没有回测）。
     t 值 &lt; 2 说明差异可能只是偶然；6 个月的持有期互相重叠，t 值偏高；退市股缺卖出价被剔除；未扣交易成本。只是对历史的统计描述，不是买卖建议，也不进入任何评分。生成时间 ${esc(B.generated_at || "")}。`;
