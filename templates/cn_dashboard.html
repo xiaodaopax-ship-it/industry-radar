@@ -3392,11 +3392,11 @@ function renderFnBt() {
   $("fnBt").innerHTML = `<h3 style="margin:0 0 6px;font-size:15px">历史检验 <span class="tier">${esc(per[0] || "")} ~ ${esc(per[per.length - 1] || "")} 共 ${per.length} 期，季报截止日次日买入；和同一市值五分位的股票比；只展示</span></h3>
     <div class="tscroll"><table class="ih"><thead><tr><th scope="col">层级（历史近似口径）</th><th scope="col" class="n">每期家数</th><th scope="col" class="n">3 个月超额</th><th scope="col" class="n">6 个月超额</th><th scope="col" class="n">6 个月为正的期数</th><th scope="col" class="n">t 值</th><th scope="col" class="n">个股跑赢比例</th></tr></thead><tbody>
     ${one("all", "全市场（基准）")}${one("g", "成长线 · 新兴筛选（营收同比 ≥ 20%）")}${one("g_q", "成长线 v2 · + 季报体检（近似）")}${one("g_q_v", "成长线 v2 · + 估值合理（最后一层）")}
-    ${one("g_q_v_up2", "成长线 v2 · 最后一层中机构连续 ≥ 2 季")}${one("g_q_v_nosig", "成长线 v2 · 最后一层中无机构信号")}${one("g_f_vc_low_up2", "成长线 旧版最后一层（对照）")}
+    ${one("g_q_v_new", "成长线 v2 · 最后一层中北向 / 社保本季新进前十（无连续 2 季）")}${one("g_q_v_first", "成长线 v2 · 最后一层中第一个季度加仓（新进或增持，无连续 2 季）")}${one("g_q_v_up2", "成长线 v2 · 最后一层中机构连续 ≥ 2 季")}${one("g_q_v_nosig", "成长线 v2 · 最后一层中无机构信号")}${one("g_f_vc_low_up2", "成长线 旧版最后一层（对照）")}
     ${one("vc", "价值线 · 价值通道")}${one("vu", "价值线 · 价值 × 低估")}${one("vu_up2", "价值线 v2 · + 机构连续 ≥ 2 季（最后一层）")}${one("vu_q_up2", "价值线 · 再加季报体检第一 / 二档（对照，未采用）")}${one("vu_f_up2", "价值线 旧版最后一层（对照）")}
     </tbody></table></div>
     <div class="tscroll" style="margin-top:8px"><table class="ih"><thead><tr><th scope="col">同一层里有 / 没有机构信号（逐期相减）</th><th scope="col" class="n">3 个月差</th><th scope="col" class="n">3 个月为正</th><th scope="col" class="n">6 个月差</th><th scope="col" class="n">6 个月为正</th><th scope="col" class="n">t 值</th></tr></thead><tbody>
-    ${pr("g_q_v-g_q", "成长线：估值合理层 − 上一层")}${pr("g_q_v_up2-g_q_v_nosig", "成长线最后一层：机构连续 ≥ 2 季 − 无信号")}${pr("g_q_v-g_f_vc_low", "成长线：新版最后一层 − 旧版第 4 层")}
+    ${pr("g_q_v-g_q", "成长线：估值合理层 − 上一层")}${pr("g_q_v_up2-g_q_v_nosig", "成长线最后一层：机构连续 ≥ 2 季 − 无信号")}${pr("g_q_v_first-g_q_v_nosig", "成长线最后一层：第一个季度加仓 − 无信号")}${pr("g_q_v_new-g_q_v_nosig", "成长线最后一层：本季新进前十 − 无信号")}${pr("g_q_v-g_f_vc_low", "成长线：新版最后一层 − 旧版第 4 层")}
     ${pr("vu_q-vu", "价值线：加季报体检 − 不加（未采用）")}${pr("vu_up2-vu_nosig", "价值 × 低估：机构连续 ≥ 2 季 − 无信号")}${pr("vc_up2-vc", "价值通道：机构连续 ≥ 2 季 − 全部")}</tbody></table></div>`;
   $("fnNote").innerHTML = `历史检验用的是近似口径：过去的新兴筛选按“营收同比 ≥ 20% 且营收达标”重建；“季报体检（近似）”= 年初至今扣非 > 0 且不低于去年同期、扣非 / 净利 ≥ 0.7、现金流 / 扣非 ≥ 0.5、毛利率同比升幅 ≤ 8pt 且较上期降幅 ≤ 4pt、扣非同比 ≤ 200%、0 < PE ≤ 60、非周期（页面用单季和 TTM，历史上没有存）；“估值合理（近似）”= PE 不高于行业中位数或扣非 PEG ≤ 1（页面用自身 5 年 PE 分位）；
     价值通道和价值 × 低估按同一套规则用信号日之前已披露的 5 个财年重算（财务数据为今天的口径，含追溯调整）；低估层用隐含增速口径（3.1 的 Base 估值依赖页面参数，没有回测）。

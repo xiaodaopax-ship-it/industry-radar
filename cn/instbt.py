@@ -260,7 +260,8 @@ def run():
               # revenue acceleration (post-report drift): growth proxy with YTD YoY up / down >= 10pt vs the previous report
               "g_acc", "g_dec", "g_f_acc",
               # funnel v2: growth -> 季报体检 proxy -> valuation (PE <= industry median or 扣非 PEG <= 1); value -> vu -> 体检 -> institution
-              "g_q", "g_q_v", "g_q_v_nosig", "g_q_v_up2", "vu_q", "vu_q_nosig", "vu_q_up2"]
+              "g_q", "g_q_v", "g_q_v_nosig", "g_q_v_up2", "vu_q", "vu_q_nosig", "vu_q_up2",
+              "g_first", "g_new", "g_q_v_up1", "g_q_v_first", "g_q_v_new"]
     obs = {g: [] for g in GROUPS}          # stock-level rows: (period, code, {h: (ex_mkt, ex_size)}, pre_ex)
     per_date = []
     for P in sig:
@@ -370,6 +371,12 @@ def run():
             vq = f["vu"] and f["qc"]
             m.update({"g_q": gq, "g_q_v": gqv, "g_q_v_nosig": gqv and not any1, "g_q_v_up2": gqv and any2,
                       "vu_q": vq, "vu_q_nosig": vq and not any1, "vu_q_up2": vq and any2})
+            # first buying quarter: a tracked holder bought this quarter (new / add) but no holder has a 2-quarter streak;
+            # new = a tracked holder entered the top 10 this quarter (no 2-quarter streak either)
+            first = any1 and not any2
+            new_ = (hk[0] == "new" or ss[0] == "new") and not any2
+            m.update({"g_first": f["g"] and first, "g_new": f["g"] and new_, "g_q_v_up1": gqv and any1,
+                      "g_q_v_first": gqv and first, "g_q_v_new": gqv and new_})
             ac = f["acc"]
             m.update({"g_acc": f["g"] and ac is not None and ac >= 10, "g_dec": f["g"] and ac is not None and ac <= -10,
                       "g_f_acc": gf and ac is not None and ac >= 10})
@@ -428,7 +435,9 @@ def run():
              ("vc", "all"), ("vu", "vc"), ("vu", "all"), ("vu_up2", "vu_nosig"), ("vu_f", "vu"), ("vu_f_up2", "vu_f_nosig"),
              ("vu_f_up1", "vu_f_nosig"), ("vc_up2", "vc"), ("g_acc", "g"), ("g_acc", "g_dec"), ("g_f_acc", "g_f"),
              ("g_q", "g"), ("g_q_v", "g_q"), ("g_q_v", "g"), ("g_q_v", "g_f"), ("g_q_v", "g_f_vc_low"), ("g_q_v_up2", "g_q_v_nosig"),
-             ("vu_q", "vu"), ("vu_q_up2", "vu_q_nosig"), ("vu_q_up2", "vu_f_up2"), ("vu_q_up2", "vc")]
+             ("vu_q", "vu"), ("vu_q_up2", "vu_q_nosig"), ("vu_q_up2", "vu_f_up2"), ("vu_q_up2", "vc"),
+             ("g_first", "g_nosig"), ("g_new", "g_nosig"), ("g_q_v_first", "g_q_v_nosig"), ("g_q_v_new", "g_q_v_nosig"),
+             ("g_q_v_first", "g_q_v_up2"), ("g_q_v_up1", "g_q_v_nosig")]
     pairs = {}
     for a, b in PAIRS:
         for h in R["horizons"]:
