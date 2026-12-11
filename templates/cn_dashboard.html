@@ -487,7 +487,7 @@
   <button type="button" class="theme-btn" data-theme-btn>配色</button>
 </div>
 <nav class="side" id="side" aria-label="页面导航">
-  <div class="brand">A 股看板<span>总览 · 一 长期红利 · 二 新兴筛选 · 三 低估筛选 · 四 标签</span></div>
+  <div class="brand">A 股看板<span>零 本周候选 · 一 质量 · 二 价格 · 三 机构 · 四 长期红利</span></div>
   <div class="theme-row"><div class="mkt-sw" role="group" aria-label="切换看板"><a href="../index.html" data-mkt="us">美股</a><span class="on" aria-current="page">A 股</span></div><button type="button" class="theme-btn" data-theme-btn>配色</button></div>
   <div class="qs" role="search">
     <div class="gt"><label for="qs">公司快速跳转</label></div>
@@ -500,10 +500,10 @@
       <li><a class="sl gp" href="#g5" data-grp="sFn">零、本周候选</a><div class="gp-sub"><a class="sl" href="#sFn" data-sec="sFn">0.1 成长线 / 价值线最后一层</a></div></li>
       <li><a class="sl" href="#sChg" data-sec="sChg">本周变化</a></li>
       <li><a class="sl" href="#s1" data-sec="s1">总览 · 行业热度</a></li>
-      <li><a class="sl gp" href="#g1" data-grp="sLt">一、长期红利</a><div class="gp-sub"><a class="sl" href="#sLt" data-sec="sLt">1.1 长期红利名单</a></div></li>
-      <li><a class="sl gp" href="#g2" data-grp="s2,s4">二、新兴筛选</a><div class="gp-sub"><a class="sl" href="#s2" data-sec="s2">2.1 新兴公司筛选</a><a class="sl" href="#s4" data-sec="s4">2.2 研究优先级</a><a class="sl" href="#s4cy">　· 周期行业单列</a></div></li>
-      <li><a class="sl gp" href="#g3" data-grp="sX,sVu">三、低估筛选</a><div class="gp-sub"><a class="sl" href="#sX" data-sec="sX">3.1 成长 × 低估</a><a class="sl" href="#sVu" data-sec="sVu">3.2 价值 × 低估</a></div></li>
-      <li><a class="sl gp" href="#g4" data-grp="s3">四、基本面 / 交易标签</a><div class="gp-sub"><a class="sl" href="#s3" data-sec="s3">4.1 标签 · 机构动向</a></div></li>
+      <li><a class="sl gp" href="#g2" data-grp="s2,s4">一、质量</a><div class="gp-sub"><a class="sl" href="#s2" data-sec="s2">1.1 新兴公司筛选</a><a class="sl" href="#s4" data-sec="s4">1.2 增长最快观察名单</a><a class="sl" href="#s4cy">　· 周期行业单列</a></div></li>
+      <li><a class="sl gp" href="#g3" data-grp="sX,sVu">二、价格</a><div class="gp-sub"><a class="sl" href="#sX" data-sec="sX">2.1 成长 × 低估</a><a class="sl" href="#sVu" data-sec="sVu">2.2 价值 × 低估</a></div></li>
+      <li><a class="sl gp" href="#g4" data-grp="s3">三、机构</a><div class="gp-sub"><a class="sl" href="#s3" data-sec="s3">3.1 标签 · 机构动向</a></div></li>
+      <li><a class="sl gp" href="#g1" data-grp="sLt">四、长期红利</a><div class="gp-sub"><a class="sl" href="#sLt" data-sec="sLt">4.1 长期红利名单</a></div></li>
       <li><a class="sl gp" href="#gT">工具</a><div class="gp-sub"><a class="sl" href="#sLk" data-sec="sLk">全市场速查</a><a class="sl" href="#sBk" data-sec="sBk"><span>对比池</span><span class="cnt" id="bkSideN" aria-label="对比池公司数">0</span></a><a class="sl" href="#sLg" data-sec="sLg">估值台账</a><a class="sl" href="#s6" data-sec="s6">个股评估卡</a></div></li>
       <li><a class="sl gp" href="#gA" data-grp="sDv">附录（默认收起）</a><div class="gp-sub"><a class="sl" href="#sDv" data-sec="sDv">红利筛选（5 年）</a></div></li>
       <li><a class="sl" href="#s5" data-sec="s5">数据与方法</a></li>
@@ -515,7 +515,7 @@
   <header>
     <div>
       <h1 id="pageTop" tabindex="-1">A 股看板</h1>
-      <div class="sub">总览 → 一 长期红利 → 二 新兴筛选（2.1 筛选 · 2.2 研究优先级）→ 三 低估筛选（3.1 成长 × 低估 · 3.2 价值 × 低估）→ 四 基本面 / 交易标签 → 工具 · 数据与方法</div>
+      <div class="sub">零 本周候选 → 总览 → 一 质量（1.1 新兴筛选 · 1.2 增长最快观察名单）→ 二 价格（2.1 成长 × 低估 · 2.2 价值 × 低估）→ 三 机构（3.1 标签 · 机构动向）→ 四 长期红利 → 工具 · 数据与方法</div>
     </div>
     <div class="chips" id="chips"><a href="../index.html">← 美股看板</a></div>
   </header>
@@ -565,7 +565,7 @@
 
   <div class="sticky">
     <nav class="steps" aria-label="页面分节">
-      <a href="#g5" data-grp="sFn">零 本周候选</a><a href="#s1">行业热度</a><a href="#g1" data-grp="sLt">一 长期红利</a><a href="#g2" data-grp="s2,s4">二 新兴筛选</a><a href="#g3" data-grp="sX,sVu">三 低估筛选</a><a href="#g4" data-grp="s3">四 基本面 / 交易标签</a><a href="#sLk">速查</a><a href="#sBk">对比池 <span id="bkStepN">0</span></a><a href="#sLg">估值台账</a><a href="#s6">评估卡</a><a href="#s5">数据与方法</a>
+      <a href="#g5" data-grp="sFn">零 本周候选</a><a href="#s1">行业热度</a><a href="#g2" data-grp="s2,s4">一 质量</a><a href="#g3" data-grp="sX,sVu">二 价格</a><a href="#g4" data-grp="s3">三 机构</a><a href="#g1" data-grp="sLt">四 长期红利</a><a href="#sLk">速查</a><a href="#sBk">对比池 <span id="bkStepN">0</span></a><a href="#sLg">估值台账</a><a href="#s6">评估卡</a><a href="#s5">数据与方法</a>
     </nav>
   </div>
 
@@ -584,26 +584,10 @@
     <p class="note" id="indNote"></p>
   </section>
 
-  <div class="grp-band" id="g1"><span class="gb-n">一</span><h2 class="gb-t">长期红利</h2><span class="gb-s">10 个财年分红持续、现金流覆盖、负债可控的公司</span></div>
-
-  <section id="sLt" aria-labelledby="ltTitle">
-    <h2 id="ltTitle"><span class="step-tag">1.1</span>长期红利名单 · 10 个财年的分红持续性</h2>
-    <p class="lead" id="ltLead"></p>
-    <p class="dcf-disc">问的是“这份分红能不能撑过一个完整周期、还会不会增长”，而不是“现在股息率多高”。数据只能说明过去 10 年；未来 10 年生意还在不在，要靠下面的人工核实清单。只缩小研究范围，不是推荐，规则没有回测；不进入 研究优先级排序、标签和 ⚠ 数。点“＋对比”可以加入对比池，在单独的“长期红利对比”表里横向比较（不参与 新兴筛选公司的池内评分）。</p>
-    <div class="toolbar" role="group" aria-label="长期红利筛选">
-      <label class="small" for="ltGrp">分组</label><select id="ltGrp"><option value="stable">非金融</option><option value="fin">金融（银行、保险）</option></select>
-      <label class="small" for="ltQ">搜索</label><input type="search" id="ltQ" placeholder="代码或名称" autocomplete="off">
-      <span class="small" id="ltCnt" role="status" aria-live="polite"></span>
-    </div>
-    <div class="tscroll vc-t"><table><thead><tr id="ltHead"></tr></thead><tbody id="ltBody"></tbody></table></div>
-    <h3>每家都要人工核实的五件事</h3><ol class="small" id="ltChecks"></ol>
-    <p class="note" id="ltNote"></p>
-  </section>
-
-  <div class="grp-band" id="g2"><span class="gb-n">二</span><h2 class="gb-t">新兴筛选</h2><span class="gb-s">年初至今营收同比 ≥ 20%，再按风险门禁和四个维度排出研究顺序</span></div>
+  <div class="grp-band" id="g2"><span class="gb-n">一</span><h2 class="gb-t">质量 · 公司有没有毛病</h2><span class="gb-s">成长线的起点是新兴筛选（营收同比 ≥ 20%、风险门禁）；利润质量看本周候选里的季报体检。价值线的 5 年质量门槛（价值通道）在 2.2 里</span></div>
 
   <section id="s2">
-    <h2><span class="step-tag">2.1</span>新兴公司筛选</h2>
+    <h2><span class="step-tag">1.1</span>新兴公司筛选</h2>
     <p class="lead" id="scLead"></p>
     <div class="toolbar">
       <label>行业 <select id="fInd"><option value="">全部</option></select></label>
@@ -622,19 +606,22 @@
   </section>
 
   <section id="s4">
-    <h2><span class="step-tag">2.2</span>研究优先级 · Top <span id="pN"></span></h2>
+    <h2><span class="step-tag">1.2</span>增长最快观察名单 · Top <span id="pN"></span> <span class="small">（原“研究优先级”）</span></h2>
+    <p class="dcf-disc" id="pBt">按营收增速、增速变化、现金流 / 净利和估值分位排出的前 30 家，适合看市场热点，不是买入候选。</p>
+    <details class="grp"><summary>展开名单 <span class="small">增长最快 · 周期行业单列</span></summary><div class="grp-body">
     <p class="lead" id="pLead"></p>
     <div class="tscroll"><table><thead><tr id="pHead"></tr></thead><tbody id="pBody"></tbody></table></div>
     <p class="note">排序只表示"按这四个数据维度，先看谁"，没有做过回测，不代表后续表现。估值分位只描述相对自身近几年的位置，不是估值结论。点击代码打开该公司的评估卡。<br>PEG 列只作参考，<b>不参与排序，也不影响基本面 / 交易标签和 ⚠ 数</b>：标签「前瞻」= PE(TTM) ÷ 机构一致预期 EPS 年化增速，「历史」= PE(TTM) ÷ 扣非年初至今同比增速，「—」= 不适用（周期行业、PE ≤ 0、增速 ≤ 0 或无数据）；数值后带 ⚠ = 不可靠（基数低、增速 &gt; 100% 或一致预期年度间大幅下降）。鼠标悬停看原因，口径见"数据与方法"。</p>
     <h3 id="s4cy">周期行业的高增长公司（单独列出，不参与排序）</h3>
     <p class="small" id="cyLead"></p>
     <div class="tscroll"><table><thead><tr><th scope="col">代码</th><th scope="col">名称</th><th scope="col">对比</th><th scope="col">行业</th><th scope="col" class="n">营收同比</th><th scope="col" class="n">净利同比</th><th scope="col" class="n">毛利率变化（pp）</th><th scope="col" class="n">现金流/净利</th><th scope="col" class="n">PE(TTM)</th><th scope="col">业绩预告</th><th scope="col">要先核实</th></tr></thead><tbody id="cyBody"></tbody></table></div>
+    </div></details>
   </section>
 
-  <div class="grp-band" id="g3"><span class="gb-n">三</span><h2 class="gb-t">低估筛选</h2><span class="gb-s">现价低于现金流估值，或现价隐含的增长明显低于历史</span></div>
+  <div class="grp-band" id="g3"><span class="gb-n">二</span><h2 class="gb-t">价格 · 是否被低估</h2><span class="gb-s">现价和现金流估值、现价隐含增速比较；本周候选里另有参考价格区间（自身历史 PE）和扣非 PEG</span></div>
 
   <section id="sX" aria-labelledby="xTitle">
-    <h2 id="xTitle"><span class="step-tag">3.1</span>成长 × 低估 · 新兴筛选 × 价值通道 × 现价低于估值</h2>
+    <h2 id="xTitle"><span class="step-tag">2.1</span>成长 × 低估 · 新兴筛选 × 价值通道 × 现价低于现金流估值 <span class="small">（补充：现金流估值受低利率影响偏高，没有回测）</span></h2>
     <p class="lead" id="xLead"></p>
     <div class="toolbar" role="group" aria-label="交集筛选">
       <label class="small" for="xThr">基准估值高于现价至少</label><select id="xThr"><option value="0">0%</option><option value="15" selected>15%</option><option value="30">30%</option><option value="50">50%</option></select>
@@ -653,9 +640,9 @@
   </section>
 
   <section id="sVu" aria-labelledby="vuTitle">
-    <h2 id="vuTitle"><span class="step-tag">3.2</span>价值 × 低估 · 不要求成长筛选</h2>
+    <h2 id="vuTitle"><span class="step-tag">2.2</span>价值 × 低估 · 不要求成长筛选（含价值通道全部公司）</h2>
     <p class="lead" id="vuLead"></p>
-    <p class="dcf-disc">3.1 成长 × 低估要求先进入新兴筛选（营收同比 ≥ 20%），增长慢但现金流好、估值低的公司进不去。门槛选“不限”时显示全部价值通道公司（5 年 ROE、自由现金流、现金转化、负债和商誉门槛都通过），按通道得分排序。这里只看价值通道和现价包含的增长假设：现价隐含增速明显低于过去 4 年营收增速，说明市场预期比历史表现差。可能是被低估，也可能是市场看到了历史数据看不到的问题（价值陷阱），每家都要先看原因。只缩小研究范围，不是推荐，规则没有回测。</p>
+    <p class="dcf-disc">2.1 成长 × 低估要求先进入新兴筛选（营收同比 ≥ 20%），增长慢但现金流好、估值低的公司进不去。门槛选“不限”时显示全部价值通道公司（5 年 ROE、自由现金流、现金转化、负债和商誉门槛都通过），按通道得分排序。这里只看价值通道和现价包含的增长假设：现价隐含增速明显低于过去 4 年营收增速，说明市场预期比历史表现差。可能是被低估，也可能是市场看到了历史数据看不到的问题（价值陷阱），每家都要先看原因。只缩小研究范围，不是推荐，规则没有回测。</p>
     <div class="toolbar" role="group" aria-label="价值 × 低估筛选">
       <label class="small" for="vuThr">隐含增速比历史低至少</label><select id="vuThr"><option value="all">不限（价值通道全部）</option><option value="0">0pt</option><option value="5" selected>5pt</option><option value="10">10pt</option><option value="15">15pt</option></select>
       <label class="small" for="vuPct">估值 5 年分位不高于</label><select id="vuPct"><option value="">不限</option><option value="70">70%</option><option value="50">50%</option><option value="30">30%</option></select>
@@ -673,14 +660,30 @@
     <p class="note" id="vuNote"></p>
   </section>
 
-  <div class="grp-band" id="g4"><span class="gb-n">四</span><h2 class="gb-t">基本面 / 交易标签</h2><span class="gb-s">按规则给新兴筛选的公司打标签，并看北向、社保等机构在前十大流通股东里的进出</span></div>
+  <div class="grp-band" id="g4"><span class="gb-n">三</span><h2 class="gb-t">机构 · 只作参考</h2><span class="gb-s">北向、社保等在前十大流通股东里的进出（季报披露，有滞后）。回测里成长线叠加机构信号没有提高收益，价值通道里连续加仓有正效果</span></div>
 
   <section id="s3">
-    <h2><span class="step-tag">4.1</span>基本面 / 交易标签 · 机构动向</h2>
+    <h2><span class="step-tag">3.1</span>基本面 / 交易标签 · 机构动向</h2>
     <p class="lead">按固定规则给每家筛选出的公司打一个描述性标签，说明它目前更接近"基本面与估值数据较扎实"还是"受事件、资金或估值位置影响较大"。标签不是结论，原因列在新兴筛选表格最后一列。</p>
     <div class="grid g3" id="lbKpis"></div>
     <div class="rule" id="lbRule"></div>
     <div id="instX" style="margin-top:14px"></div>
+  </section>
+
+  <div class="grp-band" id="g1"><span class="gb-n">四</span><h2 class="gb-t">长期红利</h2><span class="gb-s">10 个财年分红持续、现金流覆盖、负债可控的公司</span></div>
+
+  <section id="sLt" aria-labelledby="ltTitle">
+    <h2 id="ltTitle"><span class="step-tag">4.1</span>长期红利名单 · 10 个财年的分红持续性</h2>
+    <p class="lead" id="ltLead"></p>
+    <p class="dcf-disc">问的是“这份分红能不能撑过一个完整周期、还会不会增长”，而不是“现在股息率多高”。数据只能说明过去 10 年；未来 10 年生意还在不在，要靠下面的人工核实清单。只缩小研究范围，不是推荐，规则没有回测；不进入 研究优先级排序、标签和 ⚠ 数。点“＋对比”可以加入对比池，在单独的“长期红利对比”表里横向比较（不参与 新兴筛选公司的池内评分）。</p>
+    <div class="toolbar" role="group" aria-label="长期红利筛选">
+      <label class="small" for="ltGrp">分组</label><select id="ltGrp"><option value="stable">非金融</option><option value="fin">金融（银行、保险）</option></select>
+      <label class="small" for="ltQ">搜索</label><input type="search" id="ltQ" placeholder="代码或名称" autocomplete="off">
+      <span class="small" id="ltCnt" role="status" aria-live="polite"></span>
+    </div>
+    <div class="tscroll vc-t"><table><thead><tr id="ltHead"></tr></thead><tbody id="ltBody"></tbody></table></div>
+    <h3>每家都要人工核实的五件事</h3><ol class="small" id="ltChecks"></ol>
+    <p class="note" id="ltNote"></p>
   </section>
 
   <div class="grp-band tools" id="gT"><span class="gb-n">工</span><h2 class="gb-t">工具</h2><span class="gb-s">速查 · 对比 · 台账 · 评估卡</span></div>
@@ -1620,8 +1623,8 @@ function jumpCN(code) {
 }
 
 // ---------- left sidebar: section links with scroll-spy, industries (by number of screened companies)
-const SECTS = [["sChg", "本周变化"], ["s1", "总览 · 行业热度"], ["sLt", "1.1 长期红利"], ["s2", "2.1 新兴筛选"], ["s4", "2.2 研究优先级"],
-  ["sX", "3.1 成长 × 低估"], ["sVu", "3.2 价值 × 低估"], ["s3", "4.1 基本面 / 交易标签"], ["sLk", "全市场速查"], ["sBk", "对比池"], ["sLg", "估值台账"],
+const SECTS = [["sFn", "0.1 本周候选"], ["sChg", "本周变化"], ["s1", "总览 · 行业热度"], ["s2", "1.1 新兴筛选"], ["s4", "1.2 增长最快观察名单"],
+  ["sX", "2.1 成长 × 低估"], ["sVu", "2.2 价值 × 低估"], ["s3", "3.1 标签 · 机构动向"], ["sLt", "4.1 长期红利"], ["sLk", "全市场速查"], ["sBk", "对比池"], ["sLg", "估值台账"],
   ["s6", "个股评估卡"], ["sDv", "附录 · 红利筛选"], ["s5", "数据与方法"]];
 let curSec = "sChg";
 function markSec() {
@@ -3413,7 +3416,7 @@ const FN_TRACKS = {
     {k: "val", t: "估值合理", d: "参考价格区间在历史中位及以下且没有失真 / 暴增 / 远低于区间 / 现金流偏低等标注，或扣非 PEG ≤ 1（只在扣非同比 0~100% 时计算）", f: c => valOk(c), sec: "s2"}]},
   v: {t: "价值线", d: "不要求增长，先看长期质量和估值；季报体检只展示、不淘汰", base: () => VCR.map(r => r.code), layers: [
     {k: "vc", t: "价值通道", d: "5 年 ROE、自由现金流、现金转化、负债、商誉都过关", f: c => !!VC_BY[c], sec: "sVu"},
-    {k: "vu", t: "价值 × 低估", d: `非周期、无近期净利下滑、隐含增速比历史低 ≥ ${num(-VU_R.ig_gap_max, 0)}pt（3.2 默认）`, f: c => isVu(VC_BY[c]), sec: "sVu"},
+    {k: "vu", t: "价值 × 低估", d: `非周期、无近期净利下滑、隐含增速比历史低 ≥ ${num(-VU_R.ig_gap_max, 0)}pt（2.2 默认）`, f: c => isVu(VC_BY[c]), sec: "sVu"},
     {k: "sig", t: "机构连续加仓", d: `北向或社保连续 ≥ ${SIG_MIN} 季新进或增持（前十大流通股东）`, f: c => instSk(instRow(c)) >= SIG_MIN, sec: "s3"}]},
 };
 const fnS = {t: "m", i: 0};   // "m" = both tracks' last layers merged (default)
@@ -3537,6 +3540,9 @@ $("fnBody")?.addEventListener("click", ev => { const b = ev.target.closest("[dat
 // 历史检验 (cn/instbt.py, embedded by cn build): size-adjusted excess return of the funnel layers on 16 past signal dates
 function renderFnBt() {
   const B = D.instbt;
+  const pt = B && B.summary && B.summary.pr_top && B.summary.pr_top["182_size"], gq = B && B.summary && B.summary.g_q_v && B.summary.g_q_v["182_size"];
+  if (pt && $("pBt")) { const f = x => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(1)}%`;
+    $("pBt").textContent = `按营收增速、增速变化、现金流 / 净利和估值分位排出的前 30 家，适合看市场热点，不是买入候选。历史检验（近似口径，${B.summary.pr_top.n_per_date} 家 / 期）：买入后 6 个月相对同市值 ${f(pt.mean)}，16 期里 ${pt.dates_pos} 期为正；买入前 3 个月已经多涨 ${f(B.summary.pr_top.pre_ex_mean)}。同期本周候选的成长线最后一层是 ${gq ? f(gq.mean) : "—"}。`; }
   if (!B || !B.summary) { $("fnBt").innerHTML = `<div class="small muted">还没有历史检验结果（python -m cn instbt）。</div>`; $("fnNote").innerHTML = ""; return; }
   const S = B.summary, P = B.pairs || {};
   const pct = x => x == null ? "—" : `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(1)}%`;
@@ -3564,7 +3570,7 @@ function renderFnBt() {
     ${pr("g_q_v_mlo-g_q_v", "前 3 个月涨得最少的 1/3 − 最后一层")}${pr("g_q_v_mhi-g_q_v_mlo", "涨得最多 − 涨得最少")}${pr("g_q_v_small-g_q_v", "小市值 − 最后一层")}${pr("g_q_v_small-g_q_v_large", "小市值 − 大市值")}
     ${pr("g_q_v_iup-g_q_v", "行业景气上行 − 最后一层")}${pr("g_q_v_iup-g_q_v_idn", "行业景气上行 − 下行")}${pr("g_q_v_gm2-g_q_v", "毛利率连续改善 − 最后一层")}</tbody></table></div>`;
   $("fnNote").innerHTML = `历史检验用的是近似口径：过去的新兴筛选按“营收同比 ≥ 20% 且营收达标”重建；“季报体检（近似）”= 年初至今扣非 > 0 且不低于去年同期、扣非 / 净利 ≥ 0.7、现金流 / 扣非 ≥ 0.5、毛利率同比升幅 ≤ 8pt 且较上期降幅 ≤ 4pt、扣非同比 ≤ 200%、0 < PE ≤ 60、非周期（页面用单季和 TTM，历史上没有存）；“估值合理（近似）”= PE 不高于行业中位数或扣非 PEG ≤ 1（页面用自身 5 年 PE 分位）；
-    价值通道和价值 × 低估按同一套规则用信号日之前已披露的 5 个财年重算（财务数据为今天的口径，含追溯调整）；低估层用隐含增速口径（3.1 的 Base 估值依赖页面参数，没有回测）。
+    价值通道和价值 × 低估按同一套规则用信号日之前已披露的 5 个财年重算（财务数据为今天的口径，含追溯调整）；低估层用隐含增速口径（2.1 的 Base 估值依赖页面参数，没有回测）。
     t 值 &lt; 2 说明差异可能只是偶然；6 个月的持有期互相重叠，t 值偏高；退市股缺卖出价被剔除；未扣交易成本。只是对历史的统计描述，不是买卖建议，也不进入任何评分。生成时间 ${esc(B.generated_at || "")}。`;
 }
 // ---------- 本周变化 (cn/changes.py): view members at this quote date vs the previous one; display only
