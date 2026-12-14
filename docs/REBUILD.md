@@ -54,8 +54,11 @@ export PYTHONIOENCODING=utf-8                              # PowerShell: $env:PY
 | 6 | `python -m radar overseas` | 海外对照（韩国存储等） | 数分钟 |
 | 7 | `python -m radar regime` | 市场状态面板 | 数分钟 |
 | 8 | `python -m radar milestones` | 单公司里程碑（SEC 原文） | 数分钟 |
-| 9 | `python -m radar ledger` | 估值台账（只追加）并重新生成页面 | 数分钟 |
-| 10 | `python -m radar forward` | 前向跟踪审计文件 | 不联网 |
+| 9 | `python -m radar research` | 评估卡的申报原文摘录（10-K 业务、客户、竞争、风险小标题，8-K 5.02，研发占比） | 最长 40 分钟 |
+| 10 | `python deep-dive/intel/build.py` | Intel 单公司深度看板 | 数分钟 |
+| 11 | `python -m radar pead` | 营收加速的财报后漂移检验（历史检验面板）。上次运行满 28 天才跑，新季度数据每个财报季才出现一次 | 约 70 分钟 |
+| 12 | `python -m radar ledger` | 估值台账（只追加）并重新生成页面 | 数分钟 |
+| 13 | `python -m radar forward` | 前向跟踪审计文件 | 不联网 |
 
 ### A 股（`site/cn/index.html`）
 
@@ -72,20 +75,12 @@ export PYTHONIOENCODING=utf-8                              # PowerShell: $env:PY
 | 9 | `python -m cn forward` | 前向跟踪 | 不联网 |
 | 10 | `python -m cn cards` | 补抓新增评估卡的资料 | 最长 60 分钟 |
 | 11 | `python -m cn ranges` | 新增代码的 52 周区间 | 较快 |
-| 12 | `python -m cn build` | 离线生成页面 | 1 分钟内 |
+| 12 | `python -m cn instbt` | 本周候选、候选层、增长最快观察名单的历史检验（2021–2026 共 16 期） | 约 15 分钟（历史数据有缓存） |
+| 13 | `python -m cn build` | 离线生成页面 | 1 分钟内 |
 
 第 6、7 步的文件要和快照的报告期、行情日期一致才会被页面采用；不一致时页面会注明"本周没有数据"，不会混用旧数据。
 
-### 不在每周任务里、按需手动运行
-
-| 命令 | 作用 | 什么时候跑 |
-|---|---|---|
-| `python -m cn instbt` | 机构信号和"逐层筛选"的历史检验（2021–2026 共 16 期） | 规则改动后，或每个财报季一次；较慢 |
-| `python -m radar pead` | 美股营收加速的财报后漂移检验 | 每个财报季一次，约 70 分钟 |
-| `python -m radar research` | 研究优先池的申报原文摘录 | 需要时 |
-| `python deep-dive/intel/build.py` | Intel 单公司深度看板 | 需要时 |
-
-`cn instbt` 没跑过时，页面的"历史检验"表显示"还没有历史检验结果"，其余部分不受影响。
+全部步骤都在每周任务里，不需要手动运行。`cn instbt` 没跑过时，页面的"历史检验"表显示"还没有历史检验结果"，其余部分不受影响。
 
 ## 检查结果
 
