@@ -55,6 +55,7 @@ export PYTHONIOENCODING=utf-8                              # PowerShell: $env:PY
 | 7 | `python -m radar regime` | 市场状态面板 | 数分钟 |
 | 8 | `python -m radar milestones` | 单公司里程碑（SEC 原文） | 数分钟 |
 | 9 | `python -m radar research` | 评估卡的申报原文摘录（10-K 业务、客户、竞争、风险小标题，8-K 5.02，研发占比） | 最长 40 分钟 |
+| 9b | `python -m radar checks` | 数据核实：用 Form 4（10b5-1）、XBRL 股份变动、融资申报、两年复合增速、一致预期修正回答评估卡的部分“要验证”问题 | 首次约 10–20 分钟，之后有缓存 |
 | 10 | `python deep-dive/intel/build.py` | Intel 单公司深度看板 | 数分钟 |
 | 11 | `python -m radar pead` | 营收加速的财报后漂移检验（历史检验面板）。上次运行满 28 天才跑，新季度数据每个财报季才出现一次 | 约 70 分钟 |
 | 12 | `python -m radar ledger` | 估值台账（只追加）并重新生成页面 | 数分钟 |

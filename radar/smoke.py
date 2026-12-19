@@ -62,6 +62,17 @@ def main():
     check("leaders fundamentals (latest raw): revenue YoY and TTM revenue present for >= 80% of the rows that have fundamentals",
           bool(fnd) and sum(1 for f in fnd if f.get("yoy") is not None and f.get("rev_ttm")) >= 0.8 * len(fnd),
           f"rows={len(fnd)} with_yoy_ttm={sum(1 for f in fnd if f.get('yoy') is not None and f.get('rev_ttm'))}")
+    # 数据核实 (radar/checks.py): question mapping, quarterly values with a derived Q4, TTM from four quarters
+    from . import checks as CK
+    d = {("2025-01-01", "2025-03-31"): 10.0, ("2025-04-01", "2025-06-30"): 11.0, ("2025-07-01", "2025-09-30"): 12.0,
+         ("2025-01-01", "2025-09-30"): 33.0, ("2025-01-01", "2025-12-31"): 46.0, ("2026-01-01", "2026-03-31"): 14.0}
+    check("checks: qkey maps the verify() question texts; Q4 = FY - 9-month YTD; TTM from four quarters",
+          CK.qkey("股数增加的原因：增发、并购还是股权激励") == "dilution" and CK.qkey("内部人卖出是计划内减持（10b5-1）还是主动离场") == "insider"
+          and CK.qkey("增速放缓：是去年基数高，还是需求在变弱") == "slowdown" and CK.qkey("两分钟故事：x") is None
+          and CK.q_val(d, "2025-12-31") == 13.0 and CK.q_val(d, "2026-03-31") == 14.0
+          and (CK.ttm({k: v for k, v in d.items() if CK._days(*k) < 100}) or {}).get("val") is None
+          and CK.ttm({**{k: v for k, v in d.items() if CK._days(*k) < 100}, ("2025-10-01", "2025-12-31"): 13.0})["val"] == 50.0,
+          str(CK.q_val(d, "2025-12-31")))
     doc, path = Q.latest()
     if not doc:
         check("quality file present (run python -m radar quality)", False)

@@ -175,6 +175,11 @@
   .tag { display:inline-block; padding:0 8px; border-radius:999px; font-size:12px; line-height:19px; white-space:nowrap; background:rgba(154,166,180,.13); color:var(--chip-ink); border:1px solid rgba(154,166,180,.22); }
   .t-cyc { background:rgba(240,145,58,.12); color:var(--cyc); border-color:rgba(240,145,58,.35); }
   .t-ld, .lv-龙头 { background:rgba(177,156,251,.13); color:var(--leader); border-color:rgba(177,156,251,.38); }
+  /* 数据核实 verdicts under "下一步要验证" (radar/checks.py; display only) */
+  .vk { display:block; margin:2px 0 4px; font-size:12px; line-height:1.55; }
+  .vk b { font-weight:600; padding:0 6px; border-radius:999px; border:1px solid; margin-right:4px; white-space:nowrap; }
+  .vk.risk b { color:var(--neg); border-color:var(--neg); } .vk.ok b { color:var(--pos); border-color:var(--pos); }
+  .vk.mixed b { color:var(--warn); border-color:var(--warn); } .vk.na b { color:var(--muted); border-color:var(--muted); }
   .t-warn { background:rgba(230,180,80,.12); color:var(--warn); border-color:rgba(230,180,80,.38); }
   .t-q { background:rgba(91,147,255,.13); color:var(--blue-ink); border-color:rgba(91,147,255,.38); }
   .lv-优先研究 { background:rgba(55,198,224,.13); color:var(--accent); border-color:rgba(55,198,224,.4); }
@@ -2103,6 +2108,10 @@ function msBlock(t) {
         分部收入含对 Intel 自家产品的内部收入，外部收入才反映对外代工；外部收入里可能含一次性合同，要看原文。只展示，不计分，不是买卖建议。</p>
     </div></details>`;
 }
+// 数据核实 (radar/checks.py): one verdict per checkable question, with the numbers and a source link; display only
+const VK_T = {risk: "风险成立", ok: "风险不成立", mixed: "部分成立", na: "数据不足"};
+const VK_NOTE = `按固定规则自动核对数据${D.checks_meta && D.checks_meta.fetched_at ? `（${D.checks_meta.fetched_at.slice(0, 10)}）` : ""}，描述数据，不是买卖信号，规则没有回测；没有核实结果的问题仍要人工判断。`;
+const vkCell = v => !v ? "" : `<span class="vk ${esc(v.st)}"><b>${esc(VK_T[v.st] || v.st)}</b>${esc(v.txt)}${v.src ? ` <a href="${esc(v.src)}" target="_blank" rel="noopener">来源</a>` : ""}</span>`;
 function evalCard(e, prefix, open) {
   const d = e.d, n = D.notes[e.ticker] || {}, nq = e.mkt?.next_q, ld = e.kind === "leader";
   const f = (k, l) => `<div><b>${l}：</b>${n[k] ? esc(n[k]) : '<span class="todo">待填</span>'}</div>`;
@@ -2151,7 +2160,7 @@ function evalCard(e, prefix, open) {
       <div class="card"><h4>${ld ? "价格位置" : "因子画像"}</h4>${ld ? "" : radar(e.factors)}${rangeBar(e)}${ld && e.ret1y != null ? `<div class="small" style="margin-top:6px">一年 ${pc(e.ret1y)}，同期 ${esc(S().benchmark.symbol)} ${pc(e.bench1y)}</div>${spark(e.spark, 260, 40)}` : ""}</div>
       <div class="card"><h4>林奇清单</h4>${compact}
         ${e.insider?.rows?.length ? `<div class="small" style="margin-top:6px"><b>内部人公开市场交易：</b><br>${e.insider.rows.slice(0, 4).map(r => `${r.date} ${esc(r.owner)} <span class="${r.code === "P" ? "pos" : "neg"}">${r.code === "P" ? "买入" : "卖出"}</span> ${Math.round(r.shares).toLocaleString()} 股 @ ${r.price.toFixed(2)}`).join("<br>")}</div>` : ""}</div>
-      <div class="card"><h4>下一步要验证</h4><ol class="small">${(e.research?.open_questions || []).map(x => `<li>${esc(x)} <span class="tier">调研</span></li>`).join("")}${(e.verify || []).slice(0, e.research ? 3 : 6).map(x => `<li>${esc(x)}</li>`).join("")}</ol>
+      <div class="card"><h4>下一步要验证</h4><ol class="small">${(e.research?.open_questions || []).map(x => `<li>${esc(x)} <span class="tier">调研</span></li>`).join("")}${(e.verify || []).map((x, i) => [x, (e.vchk || [])[i], i]).filter(([, v, i]) => i < (e.research ? 3 : 6) || v).map(([x, v]) => `<li>${esc(x)}${vkCell(v)}</li>`).join("")}</ol>${(e.vchk || []).some(Boolean) ? `<div class="small muted">数据核实：${esc(VK_NOTE)}</div>` : ""}
         <h4 style="margin-top:8px">研究笔记 <span class="tier">config/notes.json</span></h4><div class="manual">${f("category", "林奇分类")}${f("story", "两分钟故事")}${f("falsify", "反证条件")}${f("customers", "客户集中度")}</div></div>
     </div></details>
     <div class="small" style="margin-top:8px">${links}<a href="https://finance.yahoo.com/quote/${encodeURIComponent(e.ticker)}" target="_blank" rel="noopener noreferrer">Yahoo Finance</a>${e.deep ? ` · <a href="${esc(e.deep)}">个股深度看板</a>` : ""}

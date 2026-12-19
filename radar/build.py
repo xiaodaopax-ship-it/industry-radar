@@ -203,6 +203,17 @@ def model(raw, ledger_file=None, with_ledger=True):
         e["final"] = (f"数据面：{e['level']}；综合面：{e['qual']['label']}"
                       + (f"（{'已人工审核' if rs.get('status') == 'reviewed' else '调研草稿，待人工审核'}，{rs.get('as_of', '')}）。{rs.get('summary', '')}" if rs else "。还没有综合调研，业务、管理层、行业和产品维度待研究。"))
 
+    # ---- 数据核实 (radar/checks.py): verdicts for the checkable "要验证" questions; display only, never in any score
+    chk_meta = None
+    try:
+        from . import checks as CKm
+        cdoc = CKm.latest()
+        nchk = CKm.attach(out, cdoc)
+        chk_meta = {"fetched_at": (cdoc or {}).get("fetched_at"), "rules": (cdoc or {}).get("rules"), "n": nchk} if cdoc else None
+        print(f"checks: {nchk} verdicts attached from {(cdoc or {}).get('fetched_at', 'none')}")
+    except Exception as err:  # noqa: BLE001
+        print(f"checks not attached: {type(err).__name__}: {err}")
+
     # ---- sector and segment aggregates
     overview = {}
     spy = bench.get(CFG["market_benchmark"]["symbol"]) or []
@@ -302,7 +313,7 @@ def model(raw, ledger_file=None, with_ledger=True):
             pead = {k: pd_.get(k) for k in ("generated_at", "rules", "quarters", "summary", "pairs", "n_tickers")}
     except Exception as err:  # noqa: BLE001
         print(f"pead not embedded: {type(err).__name__}: {err}")
-    data = {"heat": hm, "vc": vc, "lookup": lk, "px_w": pxw, "overseas": ovs, "milestones": msd, "regime": rgm, "pead": pead,
+    data = {"heat": hm, "vc": vc, "lookup": lk, "px_w": pxw, "overseas": ovs, "milestones": msd, "checks_meta": chk_meta, "regime": rgm, "pead": pead,
             "sector_names": sec_names, "val": val, "ledger": led,
             "built_at": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "fetched_at": raw["fetched_at"], "periods": raw["periods"],
             "fx": raw.get("fx"), "funnel": [f for f in raw["funnel"] if not US_ONLY or f["step"].startswith("美国")], "us_only": US_ONLY, "form4_since": raw["form4_since"], "sectors": secs, "entries": out,

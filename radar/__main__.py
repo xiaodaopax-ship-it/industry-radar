@@ -18,6 +18,8 @@
     python -m radar pead     research only: revenue-acceleration event study (SEC frames + Yahoo closes), then rebuild
     python -m radar overseas overseas watch list (Korean memory makers, Korean semiconductor ETFs, KOSPI, USD/KRW with US
                              peers): Yahoo chart + quote summary, then rebuild; display only, outside the US screen
+    python -m radar checks   数据核实: answer the checkable "要验证" questions of the cards with data (Form 4 10b5-1, XBRL share
+                             movements, financing filings, two-year growth, consensus revisions), then rebuild; display only
     python -m radar research extract filing evidence (10-K, 8-K, XBRL R&D, Yahoo profile) for
                              research-priority pools, leaders and companies with research files
 """
@@ -52,6 +54,11 @@ def main():
         build(latest_raw())
     elif cmd == "quality":
         from .quality import run
+        from .build import build, latest_raw
+        run()
+        build(latest_raw())
+    elif cmd == "checks":
+        from .checks import run
         from .build import build, latest_raw
         run()
         build(latest_raw())
