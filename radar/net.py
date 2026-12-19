@@ -102,16 +102,31 @@ class Yahoo:
         except (TypeError, KeyError, IndexError):
             return None
 
+    # Since about 2026-12-08 Yahoo returns no data for *TotalRevenue and *DilutedAverageShares (the keys still answer,
+    # with empty series). Each such type is also requested under a substitute and filled from it when empty:
+    #   TotalRevenue -> OperatingRevenue (same figure for non-financial companies; banks: Yahoo's operating revenue)
+    #   DilutedAverageShares -> OrdinarySharesNumber (period-end share count instead of the diluted weighted average)
+    TS_ALIAS = {"TotalRevenue": "OperatingRevenue", "DilutedAverageShares": "OrdinarySharesNumber"}
+
     def timeseries(self, symbol, types, years=3):
         p2 = int(time.time()) // 86400 * 86400 + 86400  # rounded to the day so the URL (and cache key) is stable
         p1 = p2 - years * 366 * 86400
+        alias = {}
+        for t in types:
+            for a, b in self.TS_ALIAS.items():
+                if t.endswith(a):
+                    alias[t] = t[: -len(a)] + b
+        req = list(types) + [x for x in alias.values() if x not in types]
         d = self._get(f"https://query2.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/{urllib.parse.quote(symbol)}"
-                      f"?type={','.join(types)}&period1={p1}&period2={p2}")
+                      f"?type={','.join(req)}&period1={p1}&period2={p2}")
         out = {}
         for s in ((d or {}).get("timeseries") or {}).get("result") or []:
             k = s["meta"]["type"][0]
             out[k] = [{"date": v["asOfDate"], "val": v["reportedValue"]["raw"], "ccy": v.get("currencyCode")}
                       for v in (s.get(k) or []) if v and v.get("reportedValue")]
+        for t, a in alias.items():
+            if not out.get(t) and out.get(a):
+                out[t] = out[a]
         return out
 
     def chart(self, symbol, rng="1y"):
