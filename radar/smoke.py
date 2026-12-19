@@ -50,6 +50,18 @@ def main():
           and not CH.is_vu({"ig_gap": -20}, -15) and CH.is_vu({"group": "fin", "iroe": 8, "roe_med": 12}) and CH.is_vu({"igs": "lo"}))
     big = [("cor", True, fr({"q0": {1: 900}, "q0_ly": {1: 120}}))]
     check("margin_pair: a cost line far above revenue is dropped (different scope)", margin_pair(1, big, 100, 100, cap_low=-100)[0] is None)
+    # coverage of Yahoo-sourced blocks in the latest raw snapshot: Yahoo can stop filling a field without an error
+    # (2026-12-08: TotalRevenue / DilutedAverageShares came back empty and every leader lost its fundamentals)
+    raw = latest_raw()
+    Ld = (raw or {}).get("leaders") or {}
+    n = len(Ld)
+    cov = {k: sum(1 for v in Ld.values() if v.get(k)) for k in ("mkt", "fund", "px")}
+    check("leaders coverage (latest raw): market data, fundamentals and 1-year prices each for >= 50% of the leader symbols",
+          n > 0 and all(c >= 0.5 * n for c in cov.values()), f"symbols={n} " + " ".join(f"{k}={c}" for k, c in cov.items()))
+    fnd = [v["fund"] for v in Ld.values() if v.get("fund")]
+    check("leaders fundamentals (latest raw): revenue YoY and TTM revenue present for >= 80% of the rows that have fundamentals",
+          bool(fnd) and sum(1 for f in fnd if f.get("yoy") is not None and f.get("rev_ttm")) >= 0.8 * len(fnd),
+          f"rows={len(fnd)} with_yoy_ttm={sum(1 for f in fnd if f.get('yoy') is not None and f.get('rev_ttm'))}")
     doc, path = Q.latest()
     if not doc:
         check("quality file present (run python -m radar quality)", False)
