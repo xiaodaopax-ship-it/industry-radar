@@ -38,9 +38,75 @@ export PYTHONIOENCODING=utf-8                              # PowerShell: $env:PY
 
 美股的"当前季度"在 `config/config.json` 里是 `"current_quarter": "auto"`：自动取已经过去 45 天以上、SEC 数据覆盖上一季 90% 以上公司的最新季度，不需要手动改。
 
+## 在另一台电脑上接着跑（Windows，和作者电脑完全一样的每周更新）
+
+作者电脑上的每周更新用的就是仓库里的 `ops/` 脚本，所以只要装好环境、填一份本机配置、装上定时任务，新电脑的流程、规则、重试和自检都和作者电脑一样。
+
+### 1. 装环境
+
+| 项目 | 说明 |
+|---|---|
+| Windows 10 / 11 | `ops/` 脚本是 Windows PowerShell 5.1 脚本，系统自带 |
+| Python 3.9+ | 只用标准库。作者电脑是 3.13 |
+| Git | 拉代码、推送网站用 |
+| Microsoft Edge | 系统自带。测试页面和研究文档转 PDF 时用无界面模式 |
+| GitHub CLI `gh` | 只有要推送私有网站仓库时才需要；运行 `gh auth login` 登录自己的账号，凭据留在本机，不进仓库 |
+| 能访问 Yahoo 的网络 | 大陆网络需要 VPN，每周一 07:00 前要连着 |
+
+### 2. 拿代码、填配置
+
+```powershell
+git clone https://github.com/xiaodaopax-ship-it/industry-radar.git
+cd industry-radar
+copy ops\local.example.json ops\local.json
+notepad ops\local.json
+```
+
+`ops/local.json` 只在本机，不会提交（已在 `.gitignore`）。各项：
+
+| 字段 | 填什么 | 留空时 |
+|---|---|---|
+| `python` | python.exe 的完整路径 | 用 PATH 里的 `python` |
+| `sec_user_agent` | `industry-radar research (你的邮箱)`，SEC 要求带联系方式 | 必填，留着示例邮箱脚本会停下 |
+| `export_dir` | 放打包文件和日志的目录 | 仓库旁边的 `<仓库名>_export` |
+| `push_site` | 是否推送到私有网站仓库。**两台电脑不要同时为 true**，否则会互相覆盖；备用电脑填 `false` | `false` |
+| `site_repo` | 私有网站仓库，如 `你的用户名/industry-radar-site`；脚本每次都会确认它是 Private，不是就不推 | `push_site` 为 true 时必填 |
+| `site_clone` | 网站仓库的本地克隆目录（第一次推送时自动克隆） | 仓库旁边的 `industry-radar-site` |
+| `git_name` / `git_email` | 网站仓库的提交身份，建议用 GitHub 的 noreply 邮箱 | 用 `git config user.name / user.email` |
+
+### 3. 历史数据：从零开始，或者带上作者电脑的历史
+
+- **从零开始**：什么都不用做。第一次运行会抓全部数据（首次约 3–5 小时，之后有缓存，约 1–2 小时）。规则相同，但估值台账、本周变化、前向跟踪要从第一周重新积累。
+- **带上历史**：作者电脑每周在打包目录生成 `industry-radar_full_<日期>.zip`。把它拷到新电脑，解压后把里面的 `data/` 整个放进新仓库的 `data/`。台账、名单历史、前向跟踪、5 年估值历史就接上了。这个包含第三方数据，只能自己拷贝，不要上传到公开的地方。接口缓存不在包里，第一次运行会重新抓。
+
+### 4. 先手动跑一次，再装定时任务
+
+```powershell
+powershell -ExecutionPolicy Bypass -File ops\weekly_update.ps1            # 完整跑一遍（几个小时）
+powershell -ExecutionPolicy Bypass -File ops\weekly_update.ps1 -SkipFetch # 只重建页面和打包，不联网，几分钟，用来检查配置
+powershell -ExecutionPolicy Bypass -File ops\install_tasks.ps1            # 装两个定时任务（不需要管理员）
+```
+
+`install_tasks.ps1` 装的两个任务和作者电脑一样：
+
+- **IndustryRadar Weekly Update**：每周一 07:00，会唤醒电脑；错过时（关机）开机后补跑；最长 12 小时。
+- **IndustryRadar Weekly Catch-up**：登录 10 分钟后、每天 12:30 各检查一次，本周没跑完就接着跑（已完成的步骤跳过），跑完了就直接退出。
+
+删除任务：`powershell -ExecutionPolicy Bypass -File ops\install_tasks.ps1 -Remove`。
+
+### 5. 每次运行做了什么
+
+`ops/weekly_update.ps1` 按下面"每周顺序"的表一步步跑，另外：
+
+- 每一步是一个子进程，有时间上限；联网的步骤失败后每 5 分钟检查一次数据源，最多等 30 分钟再重试，共 3 次；
+- 每完成一步记到 `<export_dir>\logs\weekly_state.json`，中断后再跑会跳过已完成的步骤；
+- 运行期间阻止电脑休眠（合盖或强制重启仍会中断）；
+- 最后跑两个自检、打包（`ops/make_packages.py`）、按 `push_site` 推送网站（`ops/push_site.ps1`）；
+- 日志在 `<export_dir>\logs\weekly_<时间>.log`，最后一行汇总各部分是否成功。
+
 ## 每周顺序（和作者电脑上的定时任务一致）
 
-按顺序运行。某一步失败时，后面依赖它的步骤跳过，已有的旧文件保留。时间是大致的首次运行时间，之后有缓存会快很多。
+按顺序运行（`ops/weekly_update.ps1` 自动做；不用 Windows 的话也可以手动按表运行）。某一步失败时，后面依赖它的步骤跳过，已有的旧文件保留。时间是大致的首次运行时间，之后有缓存会快很多。
 
 ### 美股（`site/index.html`）
 
@@ -105,8 +171,9 @@ python -m cn.smoke      # A 股数据层自检，最后一行是 "SUMMARY: N/N c
 | 筛选、标签、估值、季报体检、参考价格区间、逐层筛选 | 规则相同，数据是你抓取当天的 | 每周一自动更新 |
 | 估值台账"本期变化"、前向跟踪 | 只有"首次记录"，下周起才有变化 | 有过去各周的记录 |
 | 本周变化（名单进出） | 第一次只记录名单 | 和上一周对比 |
-| 历史检验 | 要手动跑 `cn instbt` | 已有结果 |
-| 研究笔记、备注、对比池 | 没有（备注和对比池存在浏览器本地） | 作者自己的 |
+| 历史检验 | 第一次运行就会生成 | 已有结果 |
+| 估值台账、本周变化的历史 | 从零开始；或拷贝 `industry-radar_full_<日期>.zip` 里的 `data/` 接上 | 有过去各周的记录 |
+| 研究笔记、备注、对比池 | 没有（备注和对比池存在浏览器本地，可在看板里导出 / 导入） | 作者自己的 |
 
 ## 数据和条款
 

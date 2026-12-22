@@ -34,7 +34,7 @@
 
 需要 Python 3.9+，只用标准库，不需要安装依赖。
 
-在另一台电脑上（或让 AI 助手）从零搭出和作者一样的两个看板：完整的每周运行顺序、各步耗时、网络要求和第一次运行的差别见 [docs/REBUILD.md](docs/REBUILD.md)。
+在另一台电脑上（或让 AI 助手）从零搭出和作者一样的两个看板：完整的每周运行顺序、各步耗时、网络要求和第一次运行的差别见 [docs/REBUILD.md](docs/REBUILD.md)。Windows 上的每周自动更新（断点续跑、重试、自检、打包、推送私有网站）在 `ops/`：填好 `ops/local.json` 后运行 `ops/install_tasks.ps1` 即可装上和作者电脑一样的定时任务。
 
 ```bash
 git clone https://github.com/xiaodaopax-ship-it/industry-radar.git

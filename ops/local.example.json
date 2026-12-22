@@ -1,0 +1,11 @@
+{
+  "_comment": "Copy to ops/local.json (not committed) and fill in. Empty values use the defaults described in docs/REBUILD.md.",
+  "python": "",
+  "sec_user_agent": "industry-radar research (you@example.com)",
+  "export_dir": "",
+  "push_site": false,
+  "site_repo": "your-github-user/industry-radar-site",
+  "site_clone": "",
+  "git_name": "",
+  "git_email": ""
+}

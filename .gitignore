@@ -20,3 +20,6 @@ desktop.ini
 
 # personal research documents (contain third-party data)
 research_docs/
+
+# machine-specific settings of the ops scripts
+ops/local.json
