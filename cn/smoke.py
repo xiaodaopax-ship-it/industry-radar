@@ -624,11 +624,12 @@ def ledger_checks(LDG, V, syn):
         a1 = LDG.run(tp, ctx_t, "2026-10-21 17:00")
         lines1 = open(tp, encoding="utf-8").read()
         a2 = LDG.run(tp, ctx_t, "2026-10-21 18:00")
-        a3 = LDG.run(tp, {**ctx_t, "snap_file": "snap_T2.json"}, "2026-10-28 17:00")
+        a2b = LDG.run(tp, {**ctx_t, "snap_file": "snap_T1b.json"}, "2026-10-22 09:00")   # new snapshot, same quote date
+        a3 = LDG.run(tp, {**ctx_t, "snap_file": "snap_T2.json", "date": "2026-10-28"}, "2026-10-28 17:00")
         lines3 = open(tp, encoding="utf-8").read()
         recs = LDG.load(tp)
-        check("ledger.run: idempotent per (code, snap, val) (2nd run appends 0), append-only, first record => chg None + first-record text",
-              a1[0] == 2 and a2[0] == 0 and a2[1] == 2 and a3[0] == 2 and lines3.startswith(lines1) and len(recs) == 4
+        check("ledger.run: idempotent per (code, snap, val) and per (code, quote date) (2nd run and same-date snapshot append 0), append-only, first record => chg None + first-record text",
+              a1[0] == 2 and a2[0] == 0 and a2[1] == 2 and a2b[0] == 0 and a3[0] == 2 and lines3.startswith(lines1) and len(recs) == 4
               and recs[0]["chg"] is None and recs[0]["conclusion"] == LDG.first_txt(recs[0]) and recs[2]["chg"] is not None
               and recs[2]["tags"] == [t[1] for t in LDG.tags(LDG.tag_input(recs[2]))] and "基本不变" in recs[2]["tags"],
               f"{a1[:2]} {a2[:2]} {a3[:2]}")

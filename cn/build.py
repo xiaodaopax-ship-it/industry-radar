@@ -802,7 +802,8 @@ def build(path=None):
     try:
         from . import ledger as lmod
         payload["ledger"] = lmod.page_payload([c["code"] for c in payload["cards"]], [r["code"] for r in res["screen"]],
-                                              os.path.basename(path), os.environ.get("CN_LEDGER_FILE") or lmod.LEDGER_FILE)
+                                              os.path.basename(path), os.environ.get("CN_LEDGER_FILE") or lmod.LEDGER_FILE,
+                                              quote_date=payload.get("quote_date"))
     except Exception as e:  # noqa: BLE001 - optional block, never break the build
         log(f"WARNING: ledger skipped ({type(e).__name__}: {e})")
         payload["ledger"] = {}

@@ -473,7 +473,9 @@ def run(path=LEDGER_FILE, ctx=None, run_at=None):
     new, skipped = [], 0
     for r in ctx["rows"]:
         k = (r["code"], ctx["snap_file"], ctx["val_file"])
-        if k in keys:
+        # one record per code and quote date: a second snapshot taken before the next trading day's close (e.g. a
+        # Monday-morning rerun after a Saturday run) has the same prices and would only record noise as a "change"
+        if k in keys or (last.get(r["code"]) or {}).get("date") == ctx["date"]:
             skipped += 1
             continue
         rec = make_record(ctx, r, run_at)
@@ -526,7 +528,7 @@ def _crec(x):
             "gpp": ch.get("gap_pp") if ch else None, "igp": ch.get("implied_g_pp") if ch else None, "x": tag_input(x)}
 
 
-def page_payload(card_codes, screen_codes, snap_file, path=LEDGER_FILE):
+def page_payload(card_codes, screen_codes, snap_file, path=LEDGER_FILE, quote_date=None):
     """Compact ledger for the page: full history (last page_keep records) for the cards, latest change for every screen row."""
     recs = load(path)
     if not recs:
@@ -552,6 +554,6 @@ def page_payload(card_codes, screen_codes, snap_file, path=LEDGER_FILE):
                        ch.get("attr_of"), ch.get("implied_m_pp")]
     lr = runs[-1]
     return {"file": os.path.relpath(path, ROOT).replace("\\", "/"), "runs": runs, "n_records": len(recs), "latest": lr,
-            "prev": runs[-2] if len(runs) > 1 else None, "matches_snap": lr["snap"] == snap_file, "rules": LEDGER_RULES,
+            "prev": runs[-2] if len(runs) > 1 else None, "matches_snap": lr["snap"] == snap_file or (quote_date is not None and lr.get("date") == quote_date), "rules": LEDGER_RULES,
             "order_base": [a[0] for a in ATTR_BASE], "order_mreq": [a[0] for a in ATTR_MREQ],
             "names": dict(ATTR_BASE + ATTR_MREQ), "cards": cards, "all": allc, "rec": rec, "tag_rules": TAG_RULES}
