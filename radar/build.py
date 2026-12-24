@@ -221,6 +221,9 @@ def model(raw, ledger_file=None, with_ledger=True):
         rd, rb = RXm.latest("pharma"), RXm.latest("pharmabt")
         if rd:
             rx = {k: rd.get(k) for k in ("fetched_at", "quarter", "rules", "n_universe", "rows")}
+            for r in rx["rows"] or []:
+                r["zh"] = zh.get(r["ticker"])
+                r.pop("summary", None)          # English text is only needed for the to-do list, not on the page
             if rb:
                 rx["bt"] = {k: rb.get(k) for k in ("generated_at", "labels", "quarters", "summary", "pairs", "n_tickers", "top")}
         print(f"pharma panel: {len((rd or {}).get('rows') or [])} rows from {(rd or {}).get('fetched_at', 'none')}; backtest {(rb or {}).get('generated_at', 'none')}")

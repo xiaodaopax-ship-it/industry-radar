@@ -156,6 +156,9 @@ if (-not $SkipFetch -and $result.US) { $null = StepR "radar research" @("-m", "r
 if (-not $SkipFetch -and $result.US) { $null = StepR "radar checks" @("-m", "radar", "checks") 40 @("sec", "yahoo") }
 # profitable health-care re-rating panel (SEC frames + 8-K guidance raises + Yahoo; display only, rebuilds the site)
 if (-not $SkipFetch -and $result.US) { $null = StepR "radar pharma" @("-m", "radar", "pharma") 60 @("sec", "yahoo") }
+# companies still shown with an English description -> data\zh_todo.json (count in the log); the Chinese one-liners are
+# written by hand / by the assistant and merged with: python -m radar zh --apply FILE
+if (-not $SkipFetch -and $result.US) { $null = Step "radar zh (to-do list)" @("-m", "radar", "zh") 15 }
 # its backtest: new quarters arrive once per earnings season, so it runs when the newest data\pharmabt_*.json is >= 28 days old
 $RxLast = Get-ChildItem "$Root\data\pharmabt_*.json" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
 if (-not $SkipFetch -and $result.US -and (-not $RxLast -or ((Get-Date) - $RxLast.LastWriteTime).TotalDays -ge 28)) { $null = StepR "radar pharmabt" @("-m", "radar", "pharmabt") 120 @("sec", "yahoo") }

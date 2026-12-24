@@ -23,6 +23,8 @@
     python -m radar pharma   盈利医药重新定价 panel (profitable health-care, valuation, guidance raises in 8-K releases, consensus
                              trend), then rebuild; display only
     python -m radar pharmabt research only: point-in-time backtest of that panel's signals, then rebuild
+    python -m radar zh       list companies still shown with an English description -> data/zh_todo.json;
+                             --apply FILE merges Chinese one-liners into config/profiles_zh.json, then rebuild
     python -m radar research extract filing evidence (10-K, 8-K, XBRL R&D, Yahoo profile) for
                              research-priority pools, leaders and companies with research files
 """
@@ -70,6 +72,14 @@ def main():
         from .build import build, latest_raw
         pharma.run() if cmd == "pharma" else pharma.backtest()
         build(latest_raw())
+    elif cmd == "zh":
+        from . import zh
+        if "--apply" in sys.argv:
+            from .build import build, latest_raw
+            zh.apply(sys.argv[sys.argv.index("--apply") + 1])
+            build(latest_raw())
+        else:
+            zh.todo()
     elif cmd == "milestones":
         from .milestones import run
         from .build import build, latest_raw

@@ -2024,7 +2024,7 @@ function renderRx() {
   const g = r => (r.guide || []).map(x => x.raise ? `<a class="tag t-ok" href="${esc(x.url)}" target="_blank" rel="noopener" data-tip="${esc(x.snip || "")}">${esc(x.date)} 上调</a>`
       : `<a class="tag" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.date)} 未见上调</a>`).join(" ") || '<span class="na">—</span>';
   const ent = t => ents().find(e => e.ticker === t);
-  $("rxBody").innerHTML = list.map(r => `<tr><td class="nw"><b>${esc(r.ticker)}</b>${ent(r.ticker) ? " " + bkBtn(ent(r.ticker)) : ""}<div class="small">${esc(r.name || "")}</div></td>
+  $("rxBody").innerHTML = list.map(r => `<tr><td class="nw"><b>${esc(r.ticker)}</b>${ent(r.ticker) ? " " + bkBtn(ent(r.ticker)) : ""}<div class="small">${esc(r.name || "")}</div>${r.zh ? `<div class="small muted">${esc(r.zh)}</div>` : ""}</td>
     <td class="small">${esc(SEG[r.seg] || r.seg)}</td><td class="n">${num(r.price, 2)}</td><td class="n">${M(r.mcap)}</td>
     <td class="n">${num(r.pe, 1)}</td><td class="n">${r.ev_ebitda != null ? num(r.ev_ebitda, 1) : "—"}</td>
     <td class="n">${M(r.ni_ttm)}<div class="small">${r.ni_g != null ? pc(r.ni_g) : "—"}</div></td>

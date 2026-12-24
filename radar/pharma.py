@@ -176,7 +176,7 @@ def run():
             continue
         if rv and ni > 20 * rv:                 # unit / tag error in the filing data (e.g. thousands vs units), not a result
             continue
-        s = yh.summary(u["ticker"], "price,summaryDetail,financialData,defaultKeyStatistics,earningsTrend") or {}
+        s = yh.summary(u["ticker"], "price,summaryDetail,financialData,defaultKeyStatistics,earningsTrend,assetProfile") or {}
         pr, fd, ks = s.get("price") or {}, s.get("financialData") or {}, s.get("defaultKeyStatistics") or {}
         if (pr.get("currency") or "USD") != "USD":
             continue
@@ -211,7 +211,8 @@ def run():
             flags.append("净利率 > 60%：可能含一次性收益或授权收入")
         if mc / ni < 2:
             flags.append("P/E < 2：先核对净利润是否含一次性项目或数据错误")
-        rows.append({"ticker": u["ticker"], "name": (pr.get("shortName") or u["name"] or "")[:40], "seg": u["seg"], "cik": c,
+        summ = (((s.get("assetProfile") or {}).get("longBusinessSummary")) or "").strip()[:700]
+        rows.append({"ticker": u["ticker"], "name": (pr.get("shortName") or u["name"] or "")[:40], "seg": u["seg"], "cik": c, "summary": summ,
                      "price": px, "mcap": mc, "pe": round(mc / ni, 1), "ev": ev, "ev_ebitda": round(ev / ebitda, 1) if ev and ebitda and ebitda > 0 else None,
                      "ni_ttm": ni, "ni_g": round(nig, 1) if nig is not None else None, "rev_ttm": rv, "rev_g": round(rvg, 1) if rvg is not None else None,
                      "ocf": yraw(fd, "operatingCashflow"), "fcf": yraw(fd, "freeCashflow"), "debt": debt, "cash": cash, "equity": eq,
