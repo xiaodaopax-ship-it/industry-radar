@@ -20,6 +20,9 @@
                              peers): Yahoo chart + quote summary, then rebuild; display only, outside the US screen
     python -m radar checks   数据核实: answer the checkable "要验证" questions of the cards with data (Form 4 10b5-1, XBRL share
                              movements, financing filings, two-year growth, consensus revisions), then rebuild; display only
+    python -m radar pharma   盈利医药重新定价 panel (profitable health-care, valuation, guidance raises in 8-K releases, consensus
+                             trend), then rebuild; display only
+    python -m radar pharmabt research only: point-in-time backtest of that panel's signals, then rebuild
     python -m radar research extract filing evidence (10-K, 8-K, XBRL R&D, Yahoo profile) for
                              research-priority pools, leaders and companies with research files
 """
@@ -61,6 +64,11 @@ def main():
         from .checks import run
         from .build import build, latest_raw
         run()
+        build(latest_raw())
+    elif cmd in ("pharma", "pharmabt"):
+        from . import pharma
+        from .build import build, latest_raw
+        pharma.run() if cmd == "pharma" else pharma.backtest()
         build(latest_raw())
     elif cmd == "milestones":
         from .milestones import run

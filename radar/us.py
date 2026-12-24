@@ -286,7 +286,7 @@ def _financial(P, rev, ni, v, ttm):
         if r0 and q0ly and q0ly > 0:
             f["_alt"] = {"rev_q": q0, "rev_q_ly": q0ly, "yoy": round((q0 / q0ly - 1) * 100, 1),
                          "yoy_prev": round((q1 / q1ly - 1) * 100, 1) if q1 and q1ly and q1ly > 0 else None,
-                         "rev_ttm": ttm(frev, cik), "rev_tag": r0["tag"], "q_end": r0["end"],
+                         "rev_ttm": ttm("frev", cik), "rev_tag": r0["tag"], "q_end": r0["end"],
                          "_name": r0["entityName"], "_loc": r0.get("loc")}
         for key, src in (("pretax", pre), ("prov", prov)):
             if v(src["q0"], cik) is not None:
@@ -320,9 +320,22 @@ def fundamentals(financial=False):
     v = lambda d, cik: d.get(cik, {}).get("val")
     pct = lambda a, b: round(a / b * 100, 1) if a is not None and b else None
 
-    def ttm(src, cik):
-        parts = [v(src[k], cik) for k in ("fy", "q0", "q1", "q0_ly", "q1_ly")]
-        return None if None in parts else parts[0] + parts[1] + parts[2] - parts[3] - parts[4]
+    # TTM over the 4 calendar quarters ending at q0: annual CY{y-1} + quarters 1..q of y - quarters 1..q of y-1 (Q4: annual
+    # CY{y}). Until 2026-12 this used FY + q0 + q1 - q0_ly - q1_ly, which is right only for Q2; for Q3 it added last
+    # year's Q1 and dropped this year's (KROS: a one-off Takeda payment in Q1 2025 stayed in the "TTM").
+    W = _ni_ttm_frames(int(P["q0"][2:6]), int(P["q0"][-1]))
+    TT = {}
+
+    def frames_of(key):
+        if key not in TT:
+            tags = {"rev": CFG["revenue_tags"], "frev": CFG["financial_tags"]["revenue"]}.get(key)
+            TT[key] = {lab: (_merged(tags, lab) if tags else _frame("NetIncomeLoss", lab)) for lab, _ in W}
+        return TT[key]
+
+    def ttm(key, cik):
+        F = frames_of(key)
+        parts = [(v(F[lab], cik), sg) for lab, sg in W]
+        return None if any(x is None for x, _ in parts) else sum(x * sg for x, sg in parts)
 
     hist = hist_eps()
     rows = []
@@ -337,7 +350,7 @@ def fundamentals(financial=False):
             "market": "US", "cik": cik, "name": r0["entityName"], "loc": r0.get("loc"), "q_end": r0["end"], "basis": "quarter",
             "rev_q": q0, "rev_q_ly": q0ly, "yoy": round((q0 / q0ly - 1) * 100, 1),
             "yoy_prev": round((q1 / q1ly - 1) * 100, 1) if q1 and q1ly and q1ly > 0 else None,
-            "rev_ttm": ttm(rev, cik), "ni_ttm": ttm(ni, cik),
+            "rev_ttm": ttm("rev", cik), "ni_ttm": ttm("ni", cik),
             "gm": gm0, "gm_ly": gmly, "gm_src": gsrc, "opm": om0, "opm_ly": omly, "opm_src": osrc,
             "dilution": round((s0 / sly - 1) * 100, 1) if s0 and sly else None, "cash": v(cash, cik),
             "eps_h": hist.get(cik),
@@ -360,7 +373,7 @@ def fundamentals(financial=False):
         sh0, shly = v(sh["q0"], cik), v(sh["q0_ly"], cik)
         rows.append({
             "market": "US", "cik": cik, "name": alt["_name"], "loc": alt["_loc"], "q_end": alt["q_end"], "basis": "quarter",
-            "rev_q": None, "rev_q_ly": None, "yoy": None, "yoy_prev": None, "rev_ttm": None, "ni_ttm": ttm(ni, cik),
+            "rev_q": None, "rev_q_ly": None, "yoy": None, "yoy_prev": None, "rev_ttm": None, "ni_ttm": ttm("ni", cik),
             "gm": None, "gm_ly": None, "opm": pct(v(op["q0"], cik), alt["rev_q"]), "opm_ly": pct(v(op["q0_ly"], cik), alt["rev_q_ly"]),
             "dilution": round((sh0 / shly - 1) * 100, 1) if sh0 and shly else None, "cash": v(cash, cik),
             "rev_fin": {k: x for k, x in alt.items() if not k.startswith("_")}, "eps_h": hist.get(cik),

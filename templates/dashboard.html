@@ -180,6 +180,7 @@
   .vk b { font-weight:600; padding:0 6px; border-radius:999px; border:1px solid; margin-right:4px; white-space:nowrap; }
   .vk.risk b { color:var(--neg); border-color:var(--neg); } .vk.ok b { color:var(--pos); border-color:var(--pos); }
   .vk.mixed b { color:var(--warn); border-color:var(--warn); } .vk.na b { color:var(--muted); border-color:var(--muted); }
+  .t-ok { background:rgba(63,191,127,.12); color:var(--pos); border-color:rgba(63,191,127,.38); text-decoration:none; }
   .t-warn { background:rgba(230,180,80,.12); color:var(--warn); border-color:rgba(230,180,80,.38); }
   .t-q { background:rgba(91,147,255,.13); color:var(--blue-ink); border-color:rgba(91,147,255,.38); }
   .lv-优先研究 { background:rgba(55,198,224,.13); color:var(--accent); border-color:rgba(55,198,224,.4); }
@@ -562,6 +563,26 @@
     <div class="tscroll"><table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table></div>
     <h3>评估卡</h3>
     <div id="cards"></div>
+  </section>
+
+  <section id="sRx" aria-labelledby="rxTitle" hidden>
+    <h2 id="rxTitle"><span class="step-tag">1.2</span>盈利医药重新定价 · 已经赚钱、估值低、基本面在改善</h2>
+    <p class="lead" id="rxLead"></p>
+    <div class="toolbar" role="group" aria-label="盈利医药筛选">
+      <label>股价上限（美元） <select id="rxPx"><option value="">不限</option><option value="10">10</option><option value="20">20</option><option value="30">30</option><option value="50" selected>50</option><option value="100">100</option></select></label>
+      <label>P/E 上限 <select id="rxPe"><option value="">不限</option><option value="10">10</option><option value="15" selected>15</option><option value="25">25</option><option value="40">40</option></select></label>
+      <label><input type="checkbox" id="rxRaise"> 只看最近财报上调指引</label>
+      <label><input type="checkbox" id="rxNig"> 只看净利 TTM 同比为正</label>
+      <label><input type="checkbox" id="rxNoFlag"> 排除有提示的</label>
+      <label>环节 <select id="rxSeg"><option value="">全部</option><option value="biotech">生物技术与创新药</option><option value="devices">医疗器械</option><option value="dx_tools">诊断与生命科学工具</option><option value="services">医疗服务</option></select></label>
+      <label>排序 <select id="rxSort"><option value="pe">P/E 从低到高</option><option value="ev_ebitda">EV/EBITDA 从低到高</option><option value="ni_g">净利增速从高到低</option><option value="eps_rev90">预期修正从高到低</option><option value="mcap">市值从小到大</option></select></label>
+      <span class="small" id="rxCnt" role="status" aria-live="polite"></span>
+    </div>
+    <div class="tscroll"><table><thead><tr><th scope="col">代码 · 名称</th><th scope="col">环节</th><th scope="col" class="n">股价</th><th scope="col" class="n">市值</th>
+      <th scope="col" class="n">P/E（TTM）</th><th scope="col" class="n">EV/EBITDA</th><th scope="col" class="n">净利 TTM · 同比</th><th scope="col" class="n">营收 TTM · 同比</th>
+      <th scope="col" class="n">经营现金流</th><th scope="col">最近两次财报的指引</th><th scope="col" class="n">本财年 EPS 预期 90 天变化</th><th scope="col">提示</th></tr></thead><tbody id="rxBody"></tbody></table></div>
+    <details class="grp" style="margin-top:10px"><summary>历史检验 <span class="small">这几个条件过去 5 年的表现（近似口径）</span></summary><div class="grp-body" id="rxBt"></div></details>
+    <p class="note" id="rxNote"></p>
   </section>
 
   <!-- ③ -->
@@ -1984,6 +2005,48 @@ function renderHead() {
   $("thead").innerHTML = COLS().map(([k, t, n]) => `<th scope="col" class="${n ? "n" : ""}"><button type="button" data-k="${k}">${t}</button></th>`).join("");
   document.querySelectorAll("#thead button").forEach(b => b.onclick = () => { state.dir = state.sort === b.dataset.k ? -state.dir : -1; state.sort = b.dataset.k; renderEmerging(); });
 }
+// 盈利医药重新定价 (radar/pharma.py; D.pharma): only on the 医药与医疗 sector page; display only, never in any score
+const RXS = {px: "50", pe: "15", raise: false, nig: false, nof: false, seg: "", sort: "pe"};
+function renderRx() {
+  const X = D.pharma, sec = $("sRx");
+  if (!sec) return;
+  sec.hidden = !(X && state.sector === "health");
+  if (sec.hidden) return;
+  const R = X.rules || {}, M = v => v == null ? "—" : `${num(v / 1e6, 0)}M`;
+  const list = (X.rows || []).filter(r => (!RXS.px || r.price < +RXS.px) && (!RXS.pe || r.pe <= +RXS.pe) && (!RXS.raise || r.raise_recent)
+      && (!RXS.nig || (r.ni_g ?? -1) > 0) && (!RXS.nof || !r.flags.length) && (!RXS.seg || r.seg === RXS.seg))
+    .sort((a, b) => { const k = RXS.sort, up = ["pe", "ev_ebitda", "mcap"].includes(k) ? 1 : -1, x = a[k], y = b[k];
+      if (x == null) return 1; if (y == null) return -1; return (x - y) * up; });
+  $("rxLead").innerHTML = `${esc(X.quarter)} 财报期，全部医药公司里 TTM 营收 ≥ ${R.rev_min_musd} 百万美元的 ${X.n_universe} 家中，TTM 净利润为正的 ${(X.rows || []).length} 家（不要求营收增长 20%，和上面的新兴筛选互补）。
+    看三件事：<b>估值</b>（P/E、EV/EBITDA）、<b>基本面在改善</b>（净利增长、预期上修）、<b>管理层上调指引</b>（8-K 财报新闻稿里 “raises … guidance / outlook”，鼠标停在“上调”上看原句）。数据 ${esc((X.fetched_at || "").slice(0, 10))}。`;
+  $("rxCnt").textContent = `${list.length} / ${(X.rows || []).length} 家`;
+  const SEG = {biotech: "生物技术与创新药", devices: "医疗器械", dx_tools: "诊断与工具", services: "医疗服务"};
+  const g = r => (r.guide || []).map(x => x.raise ? `<a class="tag t-ok" href="${esc(x.url)}" target="_blank" rel="noopener" data-tip="${esc(x.snip || "")}">${esc(x.date)} 上调</a>`
+      : `<a class="tag" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.date)} 未见上调</a>`).join(" ") || '<span class="na">—</span>';
+  const ent = t => ents().find(e => e.ticker === t);
+  $("rxBody").innerHTML = list.map(r => `<tr><td class="nw"><b>${esc(r.ticker)}</b>${ent(r.ticker) ? " " + bkBtn(ent(r.ticker)) : ""}<div class="small">${esc(r.name || "")}</div></td>
+    <td class="small">${esc(SEG[r.seg] || r.seg)}</td><td class="n">${num(r.price, 2)}</td><td class="n">${M(r.mcap)}</td>
+    <td class="n">${num(r.pe, 1)}</td><td class="n">${r.ev_ebitda != null ? num(r.ev_ebitda, 1) : "—"}</td>
+    <td class="n">${M(r.ni_ttm)}<div class="small">${r.ni_g != null ? pc(r.ni_g) : "—"}</div></td>
+    <td class="n">${M(r.rev_ttm)}<div class="small">${r.rev_g != null ? pc(r.rev_g) : "—"}</div></td>
+    <td class="n">${M(r.ocf)}</td><td class="small">${g(r)}${r.raise_two ? ' <span class="small pos">连续两次</span>' : ""}</td>
+    <td class="n">${r.eps_rev90 != null ? pc(r.eps_rev90, 1) : "—"}</td>
+    <td class="small warn">${esc(r.flags.join("；"))}</td></tr>`).join("") || `<tr><td colspan="12" class="small">没有符合条件的公司</td></tr>`;
+  const B = X.bt;
+  if (B && B.summary) {
+    const S = B.summary, P = B.pairs || {}, f = x => x == null ? "—" : `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(1)}%`;
+    const one = k => { const s = S[k]; if (!s) return ""; const a = s["63"] || {}, b = s["126"] || {};
+      return `<tr><td>${esc(B.labels[k] || k)}</td><td class="n">${num(s.n_per_q, 0)}</td><td class="n">${f(a.mean)}</td><td class="n">${f(b.mean)}</td><td class="n">${b.qpos ?? "—"} / ${b.nq ?? "—"}</td><td class="n">${b.t ?? "—"}</td><td class="n">${f(b.median)}</td><td class="n">${b.hit != null ? num(b.hit * 100, 0) + "%" : "—"}</td></tr>`; };
+    const pr = (k, t) => { const b = P[k + "@126"], a = P[k + "@63"]; if (!b && !a) return "";
+      return `<tr><td>${esc(t)}</td><td class="n">${f((a || {}).mean)}</td><td class="n">${f((b || {}).mean)}</td><td class="n">${(b || {}).pos ?? "—"} / ${(b || {}).n ?? "—"}</td><td class="n">${(b || {}).t ?? "—"}</td></tr>`; };
+    $("rxBt").innerHTML = `<p class="small">${esc(B.quarters[0] || "")} ~ ${esc(B.quarters.at(-1) || "")} 共 ${B.quarters.length} 个季度；买入日 = 季度结束后 50 天（四季度 90 天）的下一个交易日；和医药股里同一市值五分位的等权平均比较。</p>
+      <div class="tscroll"><table class="ih"><thead><tr><th>分组</th><th class="n">每季家数</th><th class="n">3 个月超额</th><th class="n">6 个月超额</th><th class="n">6 个月为正的季度</th><th class="n">t 值</th><th class="n">个股中位数</th><th class="n">个股跑赢比例</th></tr></thead><tbody>
+      ${Object.keys(B.labels).map(one).join("")}</tbody></table></div>
+      <div class="tscroll" style="margin-top:8px"><table class="ih"><thead><tr><th>逐季相减</th><th class="n">3 个月差</th><th class="n">6 个月差</th><th class="n">6 个月为正</th><th class="n">t 值</th></tr></thead><tbody>
+      ${pr("prof-all", "盈利 − 全部医药")}${pr("cheap-prof", "低估值 − 全部盈利")}${pr("raise-prof", "上调指引 − 全部盈利")}${pr("cheap_raise-cheap", "低估值里：上调指引 − 全部")}${pr("cheap_nig-cheap", "低估值里：净利增长 − 全部")}${pr("cheap_nig_raise-cheap", "低估值里：净利增长且上调 − 全部")}${pr("cheap_u50-cheap", "低估值里：股价 < 50 − 全部")}</tbody></table></div>`;
+  } else $("rxBt").innerHTML = `<p class="small muted">还没有历史检验结果（python -m radar pharmabt）。</p>`;
+  $("rxNote").textContent = "只展示，不进入行业筛选、因子、结论、PEG 和对比池评分。TTM 用 SEC 日历季度数据（非日历财年用 companyfacts 补）；指引只识别财报新闻稿开头 5000 字里“上调 / 提高 指引 / 展望”的说法，会漏判也会误判，点链接看原文；EPS 预期来自 Yahoo。提示列只是需要人工核实的地方。历史检验只包含现在仍有代码的公司，结果偏乐观。研究工具，不是买卖建议。";
+}
 function renderEmerging() {
   renderHead();
   const em = ents().filter(e => e.kind === "emerging"), pool = em.filter(e => e.pool).sort((a, b) => a.rank - b.rank);
@@ -2982,10 +3045,12 @@ function renderMeta() {
 
 function renderAll() {
   document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.s === state.sector));
-  renderOverview(); renderSegments(); renderLeaders(); renderBubble(); renderEmerging(); renderOpp(); renderMeta();
+  renderOverview(); renderSegments(); renderLeaders(); renderBubble(); renderEmerging(); renderRx(); renderOpp(); renderMeta();
   renderSide(); nBadges(); bkSync(); if ($("nfCur").checked) nRenderList();
 }
 $("fSeg").onchange = e => { state.fSeg = e.target.value; renderEmerging(); };
+  [["rxPx", "px"], ["rxPe", "pe"], ["rxSeg", "seg"], ["rxSort", "sort"]].forEach(([id, k]) => $(id).onchange = e => { RXS[k] = e.target.value; renderRx(); });
+  [["rxRaise", "raise"], ["rxNig", "nig"], ["rxNoFlag", "nof"]].forEach(([id, k]) => $(id).onchange = e => { RXS[k] = e.target.checked; renderRx(); });
 $("fMkt").onchange = e => { state.fMkt = e.target.value; renderEmerging(); };
 $("fLv").onchange = e => { state.fLv = e.target.value; renderEmerging(); };
 $("fPx").onchange = e => { state.fPx = e.target.value; renderEmerging(); };

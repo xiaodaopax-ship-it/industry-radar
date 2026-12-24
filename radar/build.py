@@ -214,6 +214,19 @@ def model(raw, ledger_file=None, with_ledger=True):
     except Exception as err:  # noqa: BLE001
         print(f"checks not attached: {type(err).__name__}: {err}")
 
+    # ---- 盈利医药重新定价 (radar/pharma.py): current panel + its backtest summary; display only, never in any score
+    rx = None
+    try:
+        from . import pharma as RXm
+        rd, rb = RXm.latest("pharma"), RXm.latest("pharmabt")
+        if rd:
+            rx = {k: rd.get(k) for k in ("fetched_at", "quarter", "rules", "n_universe", "rows")}
+            if rb:
+                rx["bt"] = {k: rb.get(k) for k in ("generated_at", "labels", "quarters", "summary", "pairs", "n_tickers", "top")}
+        print(f"pharma panel: {len((rd or {}).get('rows') or [])} rows from {(rd or {}).get('fetched_at', 'none')}; backtest {(rb or {}).get('generated_at', 'none')}")
+    except Exception as err:  # noqa: BLE001
+        print(f"pharma panel not embedded: {type(err).__name__}: {err}")
+
     # ---- sector and segment aggregates
     overview = {}
     spy = bench.get(CFG["market_benchmark"]["symbol"]) or []
@@ -313,7 +326,7 @@ def model(raw, ledger_file=None, with_ledger=True):
             pead = {k: pd_.get(k) for k in ("generated_at", "rules", "quarters", "summary", "pairs", "n_tickers")}
     except Exception as err:  # noqa: BLE001
         print(f"pead not embedded: {type(err).__name__}: {err}")
-    data = {"heat": hm, "vc": vc, "lookup": lk, "px_w": pxw, "overseas": ovs, "milestones": msd, "checks_meta": chk_meta, "regime": rgm, "pead": pead,
+    data = {"heat": hm, "vc": vc, "lookup": lk, "px_w": pxw, "overseas": ovs, "milestones": msd, "checks_meta": chk_meta, "pharma": rx, "regime": rgm, "pead": pead,
             "sector_names": sec_names, "val": val, "ledger": led,
             "built_at": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "fetched_at": raw["fetched_at"], "periods": raw["periods"],
             "fx": raw.get("fx"), "funnel": [f for f in raw["funnel"] if not US_ONLY or f["step"].startswith("美国")], "us_only": US_ONLY, "form4_since": raw["form4_since"], "sectors": secs, "entries": out,

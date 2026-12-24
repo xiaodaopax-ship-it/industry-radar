@@ -154,6 +154,11 @@ if (-not $SkipFetch -and $result.US) { $null = StepR "radar research" @("-m", "r
 # data checks for the cards' questions (Form 4 10b5-1, XBRL share movements, financing filings, two-year growth,
 # consensus revisions; display only, rebuilds the site); a failure keeps the previous file
 if (-not $SkipFetch -and $result.US) { $null = StepR "radar checks" @("-m", "radar", "checks") 40 @("sec", "yahoo") }
+# profitable health-care re-rating panel (SEC frames + 8-K guidance raises + Yahoo; display only, rebuilds the site)
+if (-not $SkipFetch -and $result.US) { $null = StepR "radar pharma" @("-m", "radar", "pharma") 60 @("sec", "yahoo") }
+# its backtest: new quarters arrive once per earnings season, so it runs when the newest data\pharmabt_*.json is >= 28 days old
+$RxLast = Get-ChildItem "$Root\data\pharmabt_*.json" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
+if (-not $SkipFetch -and $result.US -and (-not $RxLast -or ((Get-Date) - $RxLast.LastWriteTime).TotalDays -ge 28)) { $null = StepR "radar pharmabt" @("-m", "radar", "pharmabt") 120 @("sec", "yahoo") }
 if (-not $SkipFetch -and $result.US) { $null = StepR "deep-dive intel" @("$Root\deep-dive\intel\build.py") 20 @("yahoo", "sec") }
 # revenue-acceleration event study (history panel): new quarters only arrive once per earnings season, so it runs when the
 # newest data\pead_*.json is 28 days old or more (about 70 minutes)
