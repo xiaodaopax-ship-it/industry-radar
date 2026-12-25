@@ -474,6 +474,7 @@
       <li><a class="sl" href="#sChg" data-sec="sChg">本周变化</a></li>
       <li><a class="sl" href="#sRg" data-sec="sRg">总览 · 市场状态</a></li><li><a class="sl" href="#s0" data-sec="s0">总览 · 全市场热度</a></li>
       <li><a class="sl gp" href="#g1" data-grp="s4,s3">一、行业成长筛选</a><div class="gp-sub"><a class="sl" href="#s4" data-sec="s4">1.1 新兴机会</a><a class="sl" href="#s3" data-sec="s3">1.2 龙头分析</a></div></li>
+      <li><a class="sl" href="#sOp" data-sec="sOp">★ 全行业机会清单</a></li>
       <li><a class="sl gp" href="#g2" data-grp="sX,sVu">二、低估筛选</a><div class="gp-sub"><a class="sl" href="#sX" data-sec="sX">2.1 成长 × 低估</a><a class="sl" href="#sVu" data-sec="sVu">2.2 价值 × 低估</a></div></li>
       <li><a class="sl gp" href="#gT">工具</a><div class="gp-sub"><a class="sl" href="#sLk" data-sec="sLk">全市场速查</a><a class="sl" href="#sDcf" data-sec="sDcf">估值参数（DCF）</a><a class="sl" href="#sBk" data-sec="sBk"><span>对比池</span><span class="cnt" id="bkSideN" aria-label="对比池公司数">0</span></a><a class="sl" href="#sLdg" data-sec="sLdg">估值台账</a><a class="sl" href="#sOv" data-sec="sOv">海外对照 · 韩国内存</a></div></li>
       <li><a class="sl gp" href="#gA" data-grp="sPeg,s1,s2,s5">附录（默认收起）</a><div class="gp-sub"><a class="sl" href="#sPeg" data-sec="sPeg">PEG 筛选</a><a class="sl" href="#s1" data-sec="s1">行业总览</a><a class="sl" href="#s2" data-sec="s2">细分拆解</a><a class="sl" href="#s5" data-sec="s5">机会清单</a></div></li>
@@ -500,7 +501,7 @@
   <div class="sticky">
     <div class="tabs" role="tablist" id="tabs"></div>
     <nav class="steps" aria-label="分析步骤">
-      <a href="#sRg">市场状态</a><a href="#s0">全市场热度</a><a href="#g1" data-grp="s4,s3">一 行业成长筛选</a><a href="#g2" data-grp="sX,sVu">二 低估筛选</a><a href="#sLk">速查</a><a href="#sDcf">估值参数</a><a href="#sBk">对比池</a><a href="#sLdg">估值台账</a><a href="#sOv">海外对照</a><a href="#gA" data-grp="sPeg,s1,s2,s5">附录</a><a href="#s6">数据与方法</a>
+      <a href="#sRg">市场状态</a><a href="#s0">全市场热度</a><a href="#g1" data-grp="s4,s3">一 行业成长筛选</a><a href="#sOp">★ 机会清单</a><a href="#g2" data-grp="sX,sVu">二 低估筛选</a><a href="#sLk">速查</a><a href="#sDcf">估值参数</a><a href="#sBk">对比池</a><a href="#sLdg">估值台账</a><a href="#sOv">海外对照</a><a href="#gA" data-grp="sPeg,s1,s2,s5">附录</a><a href="#s6">数据与方法</a>
     </nav>
   </div>
 
@@ -592,6 +593,26 @@
     <div class="grid g4" id="leaders"></div>
     <h3>龙头评估卡</h3>
     <div id="ldCards"></div>
+  </section>
+
+  <div class="grp-band" id="gO"><span class="gb-n">★</span><h2 class="gb-t">全行业机会清单</h2><span class="gb-s">研究优先池、成长 × 低估、价值 × 低估和盈利医药合并去重，按同一个综合分跨行业排序</span></div>
+  <section id="sOp" aria-labelledby="opTitle">
+    <h2 id="opTitle"><span class="step-tag">★</span>全行业机会清单 · 综合优先级</h2>
+    <p class="lead" id="opLead"></p>
+    <div class="toolbar" role="group" aria-label="机会清单筛选">
+      <label>行业 <select id="opSec"><option value="">全部</option></select></label>
+      <label>来源 <select id="opSrc"><option value="">全部</option><option value="pool">研究优先池</option><option value="x">成长 × 低估</option><option value="vu">价值 × 低估</option><option value="rx">盈利医药</option></select></label>
+      <label>股价上限（美元） <select id="opPx"><option value="">不限</option><option value="20">20</option><option value="50">50</option><option value="100">100</option><option value="200">200</option></select></label>
+      <label>市值下限 <select id="opMc"><option value="">不限</option><option value="3e8">3 亿美元</option><option value="1e9">10 亿美元</option><option value="1e10">100 亿美元</option></select></label>
+      <label><input type="checkbox" id="opNoPen"> 排除有扣分的</label>
+      <label>显示 <select id="opN"><option value="50">前 50</option><option value="100">前 100</option><option value="1000">全部</option></select></label>
+      <button class="btn" type="button" id="opCsv">导出 CSV</button>
+      <span class="small" id="opCnt" role="status" aria-live="polite"></span>
+    </div>
+    <div class="tscroll"><table><thead><tr><th scope="col" class="n">#</th><th scope="col">公司</th><th scope="col">行业 · 来源</th><th scope="col" class="n">综合分</th><th scope="col">分项（质量 · 估值 · 近期 · 扣分）</th>
+      <th scope="col" class="n">股价</th><th scope="col" class="n">市值</th><th scope="col" class="n">P/E</th><th scope="col" class="n">FCF 收益率</th><th scope="col" class="n">Base 估值 vs 现价</th>
+      <th scope="col" class="n">隐含增速 vs 历史</th><th scope="col" class="n">营收同比（最新季）</th><th scope="col">扣分原因</th><th scope="col" class="n">下次财报</th><th scope="col">对比</th></tr></thead><tbody id="opBody"></tbody></table></div>
+    <details class="grp" style="margin-top:8px"><summary>综合分怎么算 <span class="small">权重是经验设定，未回测</span></summary><div class="grp-body small" id="opRule"></div></details>
   </section>
 
   <div class="grp-band" id="g2"><span class="gb-n">二</span><h2 class="gb-t">低估筛选</h2><span class="gb-s">现价低于现金流估值，或现价隐含的增长 / ROE 明显低于历史</span></div>
@@ -755,7 +776,7 @@
     <h2><span class="step-tag">附4</span>机会清单</h2>
     <p class="lead">把前面四步合在一起：哪些细分环节值得看，每个环节里先研究谁，各自的机会和风险是什么。</p>
     <div id="oppSeg"></div>
-    <h3>全部行业的研究优先池 <button class="btn" id="csv" type="button">导出 CSV</button></h3>
+    <h3>全部行业的研究优先池 <span class="small">（各行业内的名次，行业之间不可比；跨行业排序见“全行业机会清单”）</span> <button class="btn" id="csv" type="button">导出 CSV</button></h3>
     <div class="tscroll"><table><thead><tr><th scope="col">行业</th><th scope="col">环节</th><th scope="col">代码</th><th scope="col">一句话</th><th scope="col">机会</th><th scope="col">风险</th><th scope="col" class="n">下次财报</th></tr></thead><tbody id="oppAll"></tbody></table></div>
   </section>
 
@@ -1332,6 +1353,18 @@ function renderX() {
   bkSync();
 }
 ["xThr", "xGrp", "xCyc", "xHide", "xSort"].forEach(id => $(id).addEventListener("change", renderX));
+[["opSec", "sec"], ["opSrc", "src"], ["opPx", "px"], ["opMc", "mc"], ["opN", "n"]].forEach(([id, k]) => $(id).addEventListener("change", ev => { OPS[k] = ev.target.value; renderOp(); }));
+$("opNoPen").addEventListener("change", ev => { OPS.nopen = ev.target.checked; renderOp(); });
+$("opBody").addEventListener("click", ev => { const j = ev.target.closest("[data-opjump]"); if (j) { const [s, t, k] = j.dataset.opjump.split("|"); jumpCompany(s, t, k); } });
+$("opCsv").onclick = () => {
+  const head = ["rank", "ticker", "name", "description", "sector", "sources", "score", "quality", "valuation", "recent", "penalty", "penalty_reasons", "price", "mcap", "pe", "fcf_yield_pct", "dcf_base_vs_price_pct", "implied_vs_hist_growth_pp", "rev_yoy_pct", "next_earnings"];
+  const r1 = v => v == null || !isFinite(v) ? "" : +(+v).toFixed(2);
+  const rows = OP_LAST.map((r, i) => [i + 1, r.t, r.name, r.zh, opSecName(r.sec), r.src.map(s => OP_SRC[s]).join("/"), r1(r.score), r1(r.part.q), r1(r.part.v), r1(r.part.r), r.penPts,
+    r.pen.map(p => p[1]).join("；"), r1(r.price), r1(r.mcap), r1(r.pe), r1(r.fcfy), r.gap != null ? r1(r.gap * 100) : "", r1(r.igap), r1(r.yoy), r.next || ""]);
+  const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + [head, ...rows].map(x => x.map(q).join(",")).join("\n")], {type: "text/csv"}));
+  a.download = "opportunity_list.csv"; a.click();
+};
 $("xBody").addEventListener("click", ev => {
   const j = ev.target.closest("[data-xjump]"); if (j) { const [s, t, k] = j.dataset.xjump.split("|"); jumpCompany(s, t, k); return; }
   const v = ev.target.closest("[data-xvc]"); if (v) vcOpenCard(v.dataset.xvc);
@@ -2046,6 +2079,101 @@ function renderRx() {
       ${pr("prof-all", "盈利 − 全部医药")}${pr("cheap-prof", "低估值 − 全部盈利")}${pr("raise-prof", "上调指引 − 全部盈利")}${pr("cheap_raise-cheap", "低估值里：上调指引 − 全部")}${pr("cheap_nig-cheap", "低估值里：净利增长 − 全部")}${pr("cheap_nig_raise-cheap", "低估值里：净利增长且上调 − 全部")}${pr("cheap_u50-cheap", "低估值里：股价 < 50 − 全部")}</tbody></table></div>`;
   } else $("rxBt").innerHTML = `<p class="small muted">还没有历史检验结果（python -m radar pharmabt）。</p>`;
   $("rxNote").textContent = "只展示，不进入行业筛选、因子、结论、PEG 和对比池评分。TTM 用 SEC 日历季度数据（非日历财年用 companyfacts 补）；指引只识别财报新闻稿开头 5000 字里“上调 / 提高 指引 / 展望”的说法，会漏判也会误判，点链接看原文；EPS 预期来自 Yahoo。提示列只是需要人工核实的地方。历史检验只包含现在仍有代码的公司，结果偏乐观。研究工具，不是买卖建议。";
+}
+// ---------- 全行业机会清单: one cross-sector priority score (display only; never in the screen, factors, levels or bkScore).
+// Each metric is a percentile inside the company's group (sector, or SIC 2-digit for value-channel companies outside the 14
+// sectors; groups < 5 companies use the whole list), then averaged per part; missing metrics / parts are skipped (re-weighted).
+const OP_W = {q: 35, v: 35, r: 20}, OP_PEN_MAX = 10;
+const OPS = {sec: "", src: "", px: "", mc: "", nopen: false, n: 50};
+let OP_LAST = [];
+function opRows() {
+  const by = {}, add = (t, src, o) => { const x = by[t] || (by[t] = {t, src: new Set()}); x.src.add(src); Object.assign(x, o); };
+  D.entries.forEach(e => { if (e.pool) add(e.ticker, "pool", {e: x0(e.ticker) || e}); });
+  function x0(t) { return (by[t] || {}).e; }
+  const seen = new Set();
+  D.entries.forEach(e => { if (seen.has(e.ticker) || !VC_BY[e.ticker]) return; seen.add(e.ticker);
+    const o = dcfValue(e); if (o.baseDiff != null && isFinite(o.baseDiff) && o.baseDiff >= 0.15) add(e.ticker, "x", {e: x0(e.ticker) || e}); });
+  VCR.forEach(v => { const fin = (v.group || "std") === "fin", g = fin ? (v.iroe != null && v.roe_med != null ? v.iroe - v.roe_med : null) : v.ig_gap;
+    if ((g != null && g <= -(fin ? 3 : 5)) || (!fin && v.igs === "lo")) add(v.ticker, "vu", {}); });
+  ((D.pharma || {}).rows || []).forEach(r => { if (r.pe <= 25 && r.pe >= 2 && !(r.rev_ttm && r.ni_ttm > r.rev_ttm)) add(r.ticker, "rx", {rx: r}); });
+  return Object.values(by).map(x => {
+    const t = x.t, e = x.e || D.entries.find(z => z.ticker === t), v = VC_BY[t], lk = LK_BY[t] || {}, rx = x.rx || ((D.pharma || {}).rows || []).find(r => r.ticker === t);
+    const d = (e && e.d) || {}, o = e && VC_BY[t] ? dcfValue(e) : null;
+    const price = d.price ?? v?.price ?? rx?.price, mcap = d.mcap ?? v?.mcap ?? rx?.mcap;
+    const pe = rx?.pe ?? (v?.ey ? 100 / v.ey : null) ?? (d.pe > 0 ? d.pe : null);
+    const sec = e ? e.sector : (String(lk.seg || "").split(".")[0] || ("sic" + String(v?.sic || "").padStart(4, "0").slice(0, 2)));
+    const pen = [];
+    if (lk.yoy != null && lk.yoy <= -10) pen.push([3, `最新季度营收同比 ${num(lk.yoy, 0)}%`]);
+    if (v?.cyclical || e?.cyclical) pen.push([3, "周期行业"]);
+    if (v?.gw_warn) pen.push([2, "商誉高"]);
+    if ((v?.roe_med || 0) > 100) pen.push([2, "ROE 被回购撑高"]);
+    const rk = (e?.vchk || []).filter(c => c && c.st === "risk").length; if (rk) pen.push([Math.min(3, rk), `数据核实 ${rk} 项风险成立`]);
+    (rx?.flags || []).slice(0, 2).forEach(f => pen.push([1, f.split("：")[0]]));
+    if (e?.gate) pen.push([1, "评分门槛：" + e.gate]);
+    if ((rx?.rev_g ?? 0) > 100 || (e?.yoy ?? lk.yoy ?? 0) > 300) pen.push([3, "营收翻倍以上：多半是授权首付款、里程碑款或一次性大单"]);
+    if (pe != null && pe > 0 && pe < 2) pen.push([2, "P/E < 2：先核实净利润（一次性项目或数据错误）"]);
+    return {t, src: [...x.src], e, v, rx, sec, price, mcap, pe, name: e?.name || v?.name || rx?.name || lk.name || t,
+      zh: e?.oneliner || rx?.zh || "", gap: o && isFinite(o.baseDiff) ? o.baseDiff : null, igap: v?.ig_gap ?? null,
+      fcfy: v?.fcfy ?? null, yoy: e?.yoy ?? lk.yoy ?? null, next: e?.mkt?.next_date || null, fin: (v?.group || "") === "fin" || e?.profile === "financial",
+      m: {roe_med: v?.roe_med, roe_min: v?.roe_min, conv: v?.conv, opm: e?.opm ?? lk.opm,
+          ey: pe >= 2 ? 100 / pe : null, fcfy: v?.fcfy, ig: v?.ig_gap != null ? -v.ig_gap : null, dcf: o && isFinite(o.baseDiff) ? Math.max(-1, Math.min(1, o.baseDiff)) : null,
+          yoy: e?.yoy ?? lk.yoy, nig: rx?.ni_g != null ? Math.max(-100, Math.min(200, rx.ni_g)) : null, sur: d.surprise != null ? Math.max(-50, Math.min(50, d.surprise)) : null,
+          rev90: rx?.eps_rev90 != null ? Math.max(-50, Math.min(50, rx.eps_rev90)) : null},
+      pen: pen.slice(0, 6), penPts: Math.min(OP_PEN_MAX, pen.reduce((a, p) => a + p[0], 0))};
+  });
+}
+const OP_PARTS = {q: [["roe_med", 1], ["roe_min", 1], ["conv", 1], ["opm", 1]], v: [["ey", 1], ["fcfy", 1], ["ig", 1], ["dcf", 0.5]], r: [["yoy", 1], ["nig", 1], ["sur", 0.5], ["rev90", 1]]};
+function opScore(rows) {
+  const grp = {}; rows.forEach(r => (grp[r.sec] = grp[r.sec] || []).push(r));
+  const pct = {};
+  const keys = Object.values(OP_PARTS).flat().map(k => k[0]);
+  keys.forEach(k => {
+    const all = rows.filter(r => r.m[k] != null && isFinite(r.m[k]));
+    rows.forEach(r => { if (r.m[k] == null || !isFinite(r.m[k])) return;
+      let pool = (grp[r.sec] || []).filter(z => z.m[k] != null && isFinite(z.m[k])); if (pool.length < 5) pool = all;
+      const below = pool.filter(z => z.m[k] < r.m[k]).length, eq = pool.filter(z => z.m[k] === r.m[k]).length;
+      (pct[r.t] = pct[r.t] || {})[k] = pool.length > 1 ? (below + (eq - 1) / 2) / (pool.length - 1) * 100 : 50; });
+  });
+  rows.forEach(r => { r.part = {}; let sw = 0, ss = 0;
+    Object.entries(OP_PARTS).forEach(([p, ks]) => { let w = 0, s = 0; ks.forEach(([k, kw]) => { const x = (pct[r.t] || {})[k]; if (x != null) { w += kw; s += kw * x; } });
+      if (w) r.part[p] = s / w; sw += OP_W[p]; ss += OP_W[p] * (r.part[p] ?? 50); });
+    r.cov = Object.keys(r.part).length;
+    r.score = r.cov ? Math.round((ss / sw - r.penPts) * 10) / 10 : null; });
+  return rows.sort((a, b) => (b.score ?? -999) - (a.score ?? -999));
+}
+const OP_SRC = {pool: "研究优先池", x: "成长 × 低估", vu: "价值 × 低估", rx: "盈利医药"};
+const opSecName = k => SEC[k]?.name || (k.startsWith("sic") ? `SIC ${k.slice(3)}` : k);
+function renderOp() {
+  if (!$("opBody")) return;
+  const all = opScore(opRows());
+  if (!$("opSec").dataset.done) { const ks = [...new Set(all.map(r => r.sec))].sort((a, b) => (SEC[a] ? 0 : 1) - (SEC[b] ? 0 : 1) || opSecName(a).localeCompare(opSecName(b), "zh"));
+    $("opSec").insertAdjacentHTML("beforeend", ks.map(k => `<option value="${esc(k)}">${esc(opSecName(k))}（${all.filter(r => r.sec === k).length}）</option>`).join("")); $("opSec").dataset.done = 1; }
+  const L = all.filter(r => (!OPS.sec || r.sec === OPS.sec) && (!OPS.src || r.src.includes(OPS.src)) && (!OPS.px || (r.price != null && r.price < +OPS.px))
+    && (!OPS.mc || (r.mcap != null && r.mcap >= +OPS.mc)) && (!OPS.nopen || !r.penPts));
+  OP_LAST = L;
+  $("opLead").innerHTML = `把四个来源的公司合并去重：各行业的研究优先池（${D.entries.filter(e => e.pool).length} 家）、2.1 成长 × 低估（基准估值高于现价 ≥ 15%）、2.2 价值 × 低估（现价隐含增速比历史低 ≥ 5pt）${D.pharma ? "、医药页的盈利医药（2 ≤ P/E ≤ 25）" : ""}，共 <b>${all.length}</b> 家，按同一个综合分排序。
+    综合分 = 质量 ${OP_W.q}% + 估值 ${OP_W.v}% + 近期基本面 ${OP_W.r}%，每项先在所属行业内算百分位再合并，所以行业之间可以比较；某一部分没有数据时按中性 50 分计，避免数据少的公司排到前面；最后减扣分（最多 ${OP_PEN_MAX} 分）。<span class="warn">权重是经验设定，还没有回测</span>；分数只决定先研究谁，不是买卖信号。`;
+  $("opCnt").textContent = `${Math.min(L.length, +OPS.n)} / ${L.length} 家`;
+  const bar = (v, c) => v == null ? '<span class="na">—</span>' : `<span title="${num(v, 0)}" style="display:inline-block;width:38px;height:7px;background:var(--line);border-radius:4px;vertical-align:middle;margin-right:3px"><i style="display:block;height:7px;width:${Math.max(2, v * 0.38)}px;background:${c};border-radius:4px"></i></span>`;
+  $("opBody").innerHTML = L.slice(0, +OPS.n).map((r, i) => { const e = r.e;
+    const nm = e ? `<button type="button" class="btn ghost ldg-jump" data-opjump="${esc(e.sector)}|${esc(r.t)}|${esc(e.kind)}">${esc(r.t)}</button>` : `<b>${esc(r.t)}</b>`;
+    return `<tr><td class="n">${i + 1}</td><td>${nm}<div class="small">${esc(String(r.name).slice(0, 28))}</div>${r.zh ? `<div class="small muted">${esc(String(r.zh).slice(0, 46))}</div>` : ""}</td>
+      <td class="small">${esc(opSecName(r.sec))}<div>${r.src.map(s => `<span class="tag">${esc(OP_SRC[s])}</span>`).join(" ")}</div></td>
+      <td class="n"><b>${r.score != null ? num(r.score, 0) : "—"}</b>${r.cov < 3 ? '<div class="small warn">数据不全</div>' : ""}</td>
+      <td class="nw small">${bar(r.part.q, "#37c6e0")}${bar(r.part.v, "#3fbf7f")}${bar(r.part.r, "#c9a227")}${r.penPts ? ` <span class="neg">−${r.penPts}</span>` : ""}</td>
+      <td class="n">${r.price != null ? num(r.price, 2) : "—"}</td><td class="n">${r.mcap ? num(r.mcap / 1e9, 1) + "B" : "—"}</td>
+      <td class="n">${r.pe ? num(r.pe, 1) : "—"}</td><td class="n">${vcP(r.fcfy)}</td><td class="n">${r.gap != null ? pc(r.gap * 100) : "—"}</td>
+      <td class="n">${r.igap != null ? (r.igap > 0 ? "高 " : "低 ") + num(Math.abs(r.igap), 1) + "pt" : "—"}</td><td class="n">${r.yoy != null ? pc(r.yoy) : "—"}</td>
+      <td class="small warn">${esc(r.pen.map(p => p[1]).join("；"))}</td><td class="n small">${esc(r.next || "—")}</td><td>${e ? bkBtn(e) : ""}</td></tr>`; }).join("")
+    || `<tr><td colspan="15" class="small">没有符合条件的公司</td></tr>`;
+  $("opRule").innerHTML = `<ul>
+    <li><b>质量 ${OP_W.q}%</b>：5 年 ROE 中位数、5 年最低 ROE、现金转化（价值通道数据）、最新季度营业利润率。不在价值通道里的公司只有营业利润率这一项。</li>
+    <li><b>估值 ${OP_W.v}%</b>：盈利收益率（1 / P/E）、FCF 收益率、现价隐含增速比过去 4 年营收增速低多少、基准估值高于现价多少（权重减半，超过 ±100% 按 100% 算，因为 DCF 对假设很敏感）。</li>
+    <li><b>近期基本面 ${OP_W.r}%</b>：最新季度营收同比、净利 TTM 同比（盈利医药面板）、最近一季 EPS 超预期幅度（权重减半）、本财年 EPS 一致预期 90 天变化（盈利医药面板）。</li>
+    <li><b>扣分（最多 ${OP_PEN_MAX} 分）</b>：最新季度营收同比 ≤ −10%（3）、周期行业（3）、数据核实里风险成立的项（每项 1，最多 3）、商誉高（2）、ROE 被回购撑高（2）、盈利医药面板的提示（每条 1，最多 2）、TTM 营收同比 > 100% 或最新季度 > 300%（3，多为授权或里程碑款）、研究优先池的评分门槛（1）。</li>
+    <li>每个指标在所属行业内（14 个配置行业；不在其中的价值通道公司按 SIC 两位数）算百分位，组内少于 5 家时用全部名单；缺的指标不补值；某一部分完全没有数据时按中性 50 分计入，覆盖不到 3 部分的标“数据不全”。P/E < 2 不计盈利收益率并扣 2 分。</li>
+    <li>DCF 一项用页面当前的“估值参数”，改参数后自动重算。规则没有回测；A 股回测说明“质量 + 相对历史估值”有效，美股医药回测说明“只看便宜”会跑输，所以估值不单独决定排序。只展示，不进入行业筛选、因子、结论和对比池评分，不是买卖建议。</li></ul>`;
+  bkSync();
 }
 function renderEmerging() {
   renderHead();
@@ -3045,7 +3173,7 @@ function renderMeta() {
 
 function renderAll() {
   document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.s === state.sector));
-  renderOverview(); renderSegments(); renderLeaders(); renderBubble(); renderEmerging(); renderRx(); renderOpp(); renderMeta();
+  renderOverview(); renderSegments(); renderLeaders(); renderBubble(); renderEmerging(); renderRx(); renderOpp(); renderMeta(); renderOp();
   renderSide(); nBadges(); bkSync(); if ($("nfCur").checked) nRenderList();
 }
 $("fSeg").onchange = e => { state.fSeg = e.target.value; renderEmerging(); };
