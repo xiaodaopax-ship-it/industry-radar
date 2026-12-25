@@ -230,6 +230,15 @@ def model(raw, ledger_file=None, with_ledger=True):
     except Exception as err:  # noqa: BLE001
         print(f"pharma panel not embedded: {type(err).__name__}: {err}")
 
+    obt = None
+    try:
+        from . import oppbt as OBm
+        ob = OBm.latest()
+        if ob:
+            obt = {k: ob.get(k) for k in ("generated_at", "labels", "quarters", "summary", "pairs", "n_tickers", "rules")}
+    except Exception as err:  # noqa: BLE001
+        print(f"oppbt not embedded: {type(err).__name__}: {err}")
+
     # ---- sector and segment aggregates
     overview = {}
     spy = bench.get(CFG["market_benchmark"]["symbol"]) or []
@@ -329,7 +338,7 @@ def model(raw, ledger_file=None, with_ledger=True):
             pead = {k: pd_.get(k) for k in ("generated_at", "rules", "quarters", "summary", "pairs", "n_tickers")}
     except Exception as err:  # noqa: BLE001
         print(f"pead not embedded: {type(err).__name__}: {err}")
-    data = {"heat": hm, "vc": vc, "lookup": lk, "px_w": pxw, "overseas": ovs, "milestones": msd, "checks_meta": chk_meta, "pharma": rx, "regime": rgm, "pead": pead,
+    data = {"heat": hm, "vc": vc, "lookup": lk, "px_w": pxw, "overseas": ovs, "milestones": msd, "checks_meta": chk_meta, "pharma": rx, "oppbt": obt, "regime": rgm, "pead": pead,
             "sector_names": sec_names, "val": val, "ledger": led,
             "built_at": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "fetched_at": raw["fetched_at"], "periods": raw["periods"],
             "fx": raw.get("fx"), "funnel": [f for f in raw["funnel"] if not US_ONLY or f["step"].startswith("美国")], "us_only": US_ONLY, "form4_since": raw["form4_since"], "sectors": secs, "entries": out,

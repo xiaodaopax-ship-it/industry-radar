@@ -612,7 +612,8 @@
     <div class="tscroll"><table><thead><tr><th scope="col" class="n">#</th><th scope="col">公司</th><th scope="col">行业 · 来源</th><th scope="col" class="n">综合分</th><th scope="col">分项（质量 · 估值 · 近期 · 扣分）</th>
       <th scope="col" class="n">股价</th><th scope="col" class="n">市值</th><th scope="col" class="n">P/E</th><th scope="col" class="n">FCF 收益率</th><th scope="col" class="n">Base 估值 vs 现价</th>
       <th scope="col" class="n">隐含增速 vs 历史</th><th scope="col" class="n">营收同比（最新季）</th><th scope="col">扣分原因</th><th scope="col" class="n">下次财报</th><th scope="col">对比</th></tr></thead><tbody id="opBody"></tbody></table></div>
-    <details class="grp" style="margin-top:8px"><summary>综合分怎么算 <span class="small">权重是经验设定，未回测</span></summary><div class="grp-body small" id="opRule"></div></details>
+    <details class="grp" style="margin-top:8px"><summary>综合分怎么算</summary><div class="grp-body small" id="opRule"></div></details>
+    <details class="grp" style="margin-top:8px"><summary>历史检验 <span class="small">2021–2026 每个季度按当时已公开的 SEC 数据重算综合分</span></summary><div class="grp-body" id="opBt"></div></details>
   </section>
 
   <div class="grp-band" id="g2"><span class="gb-n">二</span><h2 class="gb-t">低估筛选</h2><span class="gb-s">现价低于现金流估值，或现价隐含的增长 / ROE 明显低于历史</span></div>
@@ -2143,6 +2144,29 @@ function opScore(rows) {
 }
 const OP_SRC = {pool: "研究优先池", x: "成长 × 低估", vu: "价值 × 低估", rx: "盈利医药"};
 const opSecName = k => SEC[k]?.name || (k.startsWith("sic") ? `SIC ${k.slice(3)}` : k);
+function opBtLine() {
+  const B = D.oppbt, s = B && B.summary && B.summary.s1 && B.summary.s1["126"], h = B && B.summary && B.summary.s1_health && B.summary.s1_health["126"];
+  if (!s) return '<span class="warn">权重是经验设定，还没有回测</span>；';
+  const f = x => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(1)}%`;
+  return `历史检验（全美股、近似口径）：综合分最高 1/5 的公司 6 个月相对同市值 ${f(s.mean)}，${B.summary.s1["126"].nq} 个季度里 ${s.qpos} 个为正（t ${s.t}）${h ? `；但<span class="warn">医药股里综合分最高 1/5 是 ${f(h.mean)}，这个分数在医药股里不管用</span>` : ""}。`;
+}
+function renderOpBt() {
+  const B = D.oppbt;
+  if (!B || !B.summary) { $("opBt").innerHTML = '<p class="small muted">还没有历史检验结果（python -m radar oppbt）。</p>'; return; }
+  const S = B.summary, P = B.pairs || {}, f = x => x == null ? "—" : `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(1)}%`;
+  const one = k => { const s = S[k]; if (!s) return ""; const a = s["63"] || {}, b = s["126"] || {};
+    return `<tr><td>${esc(B.labels[k] || k)}</td><td class="n">${num(s.n_per_q, 0)}</td><td class="n">${f(a.mean)}</td><td class="n">${f(b.mean)}</td><td class="n">${b.qpos ?? "—"} / ${b.nq ?? "—"}</td><td class="n">${b.t ?? "—"}</td><td class="n">${f(b.median)}</td><td class="n">${b.hit != null ? num(b.hit * 100, 0) + "%" : "—"}</td></tr>`; };
+  const pr = (k, t) => { const a = P[k + "@63"], b = P[k + "@126"]; if (!a && !b) return "";
+    return `<tr><td>${esc(t)}</td><td class="n">${f((a || {}).mean)}</td><td class="n">${f((b || {}).mean)}</td><td class="n">${(b || {}).pos ?? "—"} / ${(b || {}).n ?? "—"}</td><td class="n">${(b || {}).t ?? "—"}</td></tr>`; };
+  $("opBt").innerHTML = `<p class="small">${esc(B.quarters[0])} ~ ${esc(B.quarters.at(-1))} 共 ${B.quarters.length} 个季度，全部美股（NYSE / Nasdaq，季度营收 ≥ 1000 万美元，股价 ≥ 2 美元，约 1500–1900 家 / 季；四季度因股本数据少只有约 400 家）。
+    买入日 = 季度结束后 50 天（四季度 90 天）的下一个交易日；和同一市值五分位的等权平均比较。回测里的综合分只用 SEC 当时已有的数据：质量（4 年 ROE 中位数和最低值、现金转化、营业利润率）、估值（盈利收益率、FCF 收益率）、近期（营收同比、净利 TTM 同比）和扣分；
+    DCF、隐含增速、EPS 超预期、一致预期修正、数据核实没有历史，没进回测。</p>
+    <div class="tscroll"><table class="ih"><thead><tr><th>分组</th><th class="n">每季家数</th><th class="n">3 个月超额</th><th class="n">6 个月超额</th><th class="n">6 个月为正的季度</th><th class="n">t 值</th><th class="n">个股中位数</th><th class="n">个股跑赢比例</th></tr></thead><tbody>
+    ${Object.keys(B.labels).map(one).join("")}</tbody></table></div>
+    <div class="tscroll" style="margin-top:8px"><table class="ih"><thead><tr><th>逐季相减</th><th class="n">3 个月差</th><th class="n">6 个月差</th><th class="n">6 个月为正</th><th class="n">t 值</th></tr></thead><tbody>
+    ${pr("s1-s5", "最高 1/5 − 最低 1/5")}${pr("s1-all", "最高 1/5 − 全部")}${pr("q1-all", "只看质量 − 全部")}${pr("v1-all", "只看估值 − 全部")}${pr("r1-all", "只看近期 − 全部")}${pr("s1-qv1", "综合分 − 质量加估值")}${pr("s1_u50-s1", "最高 1/5 里股价 < 50 − 全部")}${pr("s1_health-s1", "最高 1/5 里医药 − 全部")}</tbody></table></div>
+    <p class="small muted">只包含现在仍有代码的公司（幸存者偏差，结果偏乐观），只算价格不含分红，未扣交易成本，持有期重叠时 t 值偏高。研究用途，不是买卖建议。生成 ${esc(B.generated_at)}。</p>`;
+}
 function renderOp() {
   if (!$("opBody")) return;
   const all = opScore(opRows());
@@ -2152,7 +2176,7 @@ function renderOp() {
     && (!OPS.mc || (r.mcap != null && r.mcap >= +OPS.mc)) && (!OPS.nopen || !r.penPts));
   OP_LAST = L;
   $("opLead").innerHTML = `把四个来源的公司合并去重：各行业的研究优先池（${D.entries.filter(e => e.pool).length} 家）、2.1 成长 × 低估（基准估值高于现价 ≥ 15%）、2.2 价值 × 低估（现价隐含增速比历史低 ≥ 5pt）${D.pharma ? "、医药页的盈利医药（2 ≤ P/E ≤ 25）" : ""}，共 <b>${all.length}</b> 家，按同一个综合分排序。
-    综合分 = 质量 ${OP_W.q}% + 估值 ${OP_W.v}% + 近期基本面 ${OP_W.r}%，每项先在所属行业内算百分位再合并，所以行业之间可以比较；某一部分没有数据时按中性 50 分计，避免数据少的公司排到前面；最后减扣分（最多 ${OP_PEN_MAX} 分）。<span class="warn">权重是经验设定，还没有回测</span>；分数只决定先研究谁，不是买卖信号。`;
+    综合分 = 质量 ${OP_W.q}% + 估值 ${OP_W.v}% + 近期基本面 ${OP_W.r}%，每项先在所属行业内算百分位再合并，所以行业之间可以比较；某一部分没有数据时按中性 50 分计，避免数据少的公司排到前面；最后减扣分（最多 ${OP_PEN_MAX} 分）。${opBtLine()}分数只决定先研究谁，不是买卖信号。`;
   $("opCnt").textContent = `${Math.min(L.length, +OPS.n)} / ${L.length} 家`;
   const bar = (v, c) => v == null ? '<span class="na">—</span>' : `<span title="${num(v, 0)}" style="display:inline-block;width:38px;height:7px;background:var(--line);border-radius:4px;vertical-align:middle;margin-right:3px"><i style="display:block;height:7px;width:${Math.max(2, v * 0.38)}px;background:${c};border-radius:4px"></i></span>`;
   $("opBody").innerHTML = L.slice(0, +OPS.n).map((r, i) => { const e = r.e;
@@ -2173,6 +2197,7 @@ function renderOp() {
     <li><b>扣分（最多 ${OP_PEN_MAX} 分）</b>：最新季度营收同比 ≤ −10%（3）、周期行业（3）、数据核实里风险成立的项（每项 1，最多 3）、商誉高（2）、ROE 被回购撑高（2）、盈利医药面板的提示（每条 1，最多 2）、TTM 营收同比 > 100% 或最新季度 > 300%（3，多为授权或里程碑款）、研究优先池的评分门槛（1）。</li>
     <li>每个指标在所属行业内（14 个配置行业；不在其中的价值通道公司按 SIC 两位数）算百分位，组内少于 5 家时用全部名单；缺的指标不补值；某一部分完全没有数据时按中性 50 分计入，覆盖不到 3 部分的标“数据不全”。P/E < 2 不计盈利收益率并扣 2 分。</li>
     <li>DCF 一项用页面当前的“估值参数”，改参数后自动重算。规则没有回测；A 股回测说明“质量 + 相对历史估值”有效，美股医药回测说明“只看便宜”会跑输，所以估值不单独决定排序。只展示，不进入行业筛选、因子、结论和对比池评分，不是买卖建议。</li></ul>`;
+  renderOpBt();
   bkSync();
 }
 function renderEmerging() {

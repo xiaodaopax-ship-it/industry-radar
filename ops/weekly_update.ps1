@@ -160,6 +160,9 @@ if (-not $SkipFetch -and $result.US) { $null = StepR "radar pharma" @("-m", "rad
 # written by hand / by the assistant and merged with: python -m radar zh --apply FILE
 if (-not $SkipFetch -and $result.US) { $null = Step "radar zh (to-do list)" @("-m", "radar", "zh") 15 }
 # its backtest: new quarters arrive once per earnings season, so it runs when the newest data\pharmabt_*.json is >= 28 days old
+# backtest of the cross-sector opportunity score (all US filers, ~1 hour), every 28 days like the other backtests
+$ObLast = Get-ChildItem "$Root\data\oppbt_*.json" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
+if (-not $SkipFetch -and $result.US -and (-not $ObLast -or ((Get-Date) - $ObLast.LastWriteTime).TotalDays -ge 28)) { $null = StepR "radar oppbt" @("-m", "radar", "oppbt") 150 @("sec", "yahoo") }
 $RxLast = Get-ChildItem "$Root\data\pharmabt_*.json" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
 if (-not $SkipFetch -and $result.US -and (-not $RxLast -or ((Get-Date) - $RxLast.LastWriteTime).TotalDays -ge 28)) { $null = StepR "radar pharmabt" @("-m", "radar", "pharmabt") 120 @("sec", "yahoo") }
 if (-not $SkipFetch -and $result.US) { $null = StepR "deep-dive intel" @("$Root\deep-dive\intel\build.py") 20 @("yahoo", "sec") }

@@ -25,6 +25,7 @@
     python -m radar pharmabt research only: point-in-time backtest of that panel's signals, then rebuild
     python -m radar zh       list companies still shown with an English description -> data/zh_todo.json;
                              --apply FILE merges Chinese one-liners into config/profiles_zh.json, then rebuild
+    python -m radar oppbt    research only: point-in-time backtest of the 全行业机会清单 composite score, then rebuild
     python -m radar research extract filing evidence (10-K, 8-K, XBRL R&D, Yahoo profile) for
                              research-priority pools, leaders and companies with research files
 """
@@ -80,6 +81,11 @@ def main():
             build(latest_raw())
         else:
             zh.todo()
+    elif cmd == "oppbt":
+        from .oppbt import run
+        from .build import build, latest_raw
+        run()
+        build(latest_raw())
     elif cmd == "milestones":
         from .milestones import run
         from .build import build, latest_raw
