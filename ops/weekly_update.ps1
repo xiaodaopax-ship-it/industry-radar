@@ -36,12 +36,13 @@ New-Item -ItemType Directory -Force -Path "$Export\logs" | Out-Null
 
 # ---- one run at a time (the weekly task and the catch-up task share this lock)
 $Lock = "$Export\logs\weekly.lock"
-if (Test-Path $Lock) {
-  $lp = (Get-Content $Lock -ErrorAction SilentlyContinue | Select-Object -First 1)
-  $lproc = $(if ($lp -match '^\d+$') { Get-Process -Id ([int]$lp) -ErrorAction SilentlyContinue })
-  if ($lproc -and $lproc.ProcessName -match 'powershell') { Write-Host "another weekly run is active (PID $lp); exiting"; exit 0 }
-}
-Set-Content -Path $Lock -Value $PID -Encoding ASCII
+# The lock file is held open exclusively for the whole run (released by Windows even if the process is killed), so two
+# runs started in the same second (the Monday task delayed by a powered-off PC + the log-on catch-up) cannot both pass.
+try {
+  $LockFs = [IO.File]::Open($Lock, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::Read)
+} catch { Write-Host "another weekly run is active (lock $Lock is held); exiting"; exit 0 }
+$LockFs.SetLength(0); $lb = [Text.Encoding]::ASCII.GetBytes("$PID"); $LockFs.Write($lb, 0, $lb.Length); $LockFs.Flush()
+function ReleaseLock { if ($script:LockFs) { $script:LockFs.Dispose(); $script:LockFs = $null }; Remove-Item $Lock -ErrorAction SilentlyContinue }
 
 # ---- checkpoint of this week (Monday date as the key)
 $StateFile = "$Export\logs\weekly_state.json"
@@ -50,7 +51,7 @@ $State = $null
 if (-not $SkipFetch -and (Test-Path $StateFile)) { try { $State = Get-Content $StateFile -Raw | ConvertFrom-Json } catch { $State = $null } }
 $sameWeek = ($State -ne $null) -and ($State.week -eq $Week)
 if ($Resume -and $sameWeek -and ($State.complete -or [int]$State.runs -ge 4)) {
-  Remove-Item $Lock -ErrorAction SilentlyContinue
+  ReleaseLock
   Write-Host "week $Week already complete or gave up (runs=$($State.runs)); nothing to resume"; exit 0
 }
 $Done = New-Object System.Collections.Generic.HashSet[string]
@@ -228,7 +229,7 @@ if ((-not $SkipFetch -or $PushSite) -and $PushEnabled -and $result.US -and $resu
 # "push_site": false in ops\local.json (e.g. a second machine) does not leave the week unfinished
 SaveState ([bool]($result.US -and $result.CN -and $result.PKG -and ($result.SITE -or -not $PushEnabled)))
 try { $null = [Radar.Power]::SetThreadExecutionState([uint32]2147483648) } catch { }
-Remove-Item $Lock -ErrorAction SilentlyContinue
+ReleaseLock
 
 if ($CopyToOneDrive -and $env:OneDrive -and $result.PKG) {
   $dst = Join-Path $env:OneDrive "industry-radar"
