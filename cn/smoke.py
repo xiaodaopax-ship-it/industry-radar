@@ -486,6 +486,17 @@ def main():
     bad2 = em.valuation_history("000000", 1)
     check("valuation_history(unknown code) returns [] without raising", bad2 == [])
 
+    # 现金流放大 cap (cn/valuation.cash_cap / dcf_case; mirrored by the page's dcfCase)
+    from . import valuation as V_
+    dd = {"r0": 1e10, "rb": "ttm", "m": [0.25, 0.27, 0.28], "mt": 0.22, "g3": 10.0, "cash": 1e9, "debt": 1e9, "sh": 4e8}
+    PP = {"rf": 1.55, **V_.DCF_DEFAULTS}
+    a_ = V_.dcf_case(dd, 23.0, False, None, 20.0, PP)
+    b_ = V_.dcf_case({**dd, "nm": 0.04, "cv": 7.0}, 23.0, False, None, 20.0, PP)
+    c_ = V_.dcf_case({**dd, "nm": 0.04, "cv": 2.0}, 23.0, False, None, 20.0, PP)
+    check("cash cap: OCF / NP > 3 caps the FCF margin at 1.5 x net margin; OCF / NP <= 3 or no inputs leaves it unchanged",
+          a_.get("cash_cap") is None and c_.get("cash_cap") is None and bool(b_.get("cash_cap")) and abs(b_["m0"] - 0.06) < 1e-9
+          and b_["vps"]["base"] < a_["vps"]["base"] and abs(c_["vps"]["base"] - a_["vps"]["base"]) < 1e-6,
+          f"m0 {a_.get('m0')} -> {b_.get('m0')}")
     fails = [r for r in RESULTS if not r[1]]
     print(f"\nSUMMARY: {len(RESULTS) - len(fails)}/{len(RESULTS)} checks passed; http={em.STATS}")
     for name, _, detail in fails:

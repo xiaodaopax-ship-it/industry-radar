@@ -592,6 +592,7 @@
       <label class="small"><input type="checkbox" id="xTrade" checked> 排除“交易驱动”</label>
       <label class="small"><input type="checkbox" id="xDrop" checked> 排除“近期下滑”</label>
       <label class="small"><input type="checkbox" id="xHide"> 隐藏差距 &gt; 200% 的</label>
+      <label class="small" title="近 3 年经营现金流 / 净利润 > 3：现金流多半被票据、供应链融资等放大，现金流估值已按净利率封顶，但仍不可靠"><input type="checkbox" id="xCash" checked> 排除“现金流放大”</label>
       <label class="small" for="xLb">标签</label><select id="xLb"><option value="">不限</option><option value="偏价值">基本面支撑</option><option value="中性">中性</option></select>
       <label class="small" title="北向或社保在前十大流通股东里连续 ≥ 2 季新进或增持"><input type="checkbox" id="xSig"> 只看机构连续 ≥ 2 季加仓</label>
       <label class="small" for="xSort">排序</label><select id="xSort"><option value="gap">估值差距</option><option value="vc">价值通道排名</option><option value="roe">ROE 中位数</option></select>
@@ -2069,6 +2070,7 @@ function dcfWhyTxt(mm, cyc, sel) {
   return `${DCF_BASIS_T[sel] || "自动"} → ${dcfUsedT(mm.used, cyc)}：${P.filter(Boolean).join("；")}`;
 }
 // one company: r = D.screen row, c = card or undefined, P = percent params (global DP + per-company override). status ok | negfcf | na (why)
+const DCF_CASH = {cv_min: 3.0, nm_x: 1.5};
 function dcfCase(r, c, P) {
   const d = r && r.dcf, price = r && r.price, cyc = !!(r && r.cyclical), cg = c && c.dcf_g && c.dcf_g.g != null ? c.dcf_g : null;
   const o = {status: "na", d, price, cyc, cg, P};
@@ -2079,8 +2081,18 @@ function dcfCase(r, c, P) {
   if (d.cash == null) return {...o, why: "bal"};
   if (!d.sh || !price) return {...o, why: "sh"};
   const N = P.rampN ?? DCF_DEF.rampN, T = (P.rampT ?? DCF_DEF.rampT) / 100;
-  const mm = dcfBasis(d.m, d.mt, cyc, P.basis || "auto", dcfGuard(d, c && c.dcf_drop), N, T); o.mm = mm; o.mb = mm;
+  let mm = dcfBasis(d.m, d.mt, cyc, P.basis || "auto", dcfGuard(d, c && c.dcf_drop), N, T); o.mm = mm; o.mb = mm;
   if (mm.m0 == null) return {...o, why: "m"};
+  // 现金流放大 (mirror of cn/valuation.cash_cap): OCF / net profit > 3 for 3 fiscal years -> FCF margin <= 1.5 x net margin
+  const cap = d.nm != null && d.cv != null && d.nm > 0 && d.cv > DCF_CASH.cv_min ? d.nm * DCF_CASH.nm_x : null;
+  let T2 = T;
+  if (cap != null && mm.mEnd > cap) {
+    o.cashCap = {cap, nm: d.nm, cv: d.cv, was: mm.used === "ramp" ? mm.T : mm.m0};
+    mm = {...mm};
+    if (mm.used === "ramp") { T2 = Math.min(T, cap); mm.T = T2; mm.path = mm.path.map(v => Math.min(v, cap)); mm.mEnd = mm.path[mm.path.length - 1]; }
+    else { mm.m0 = Math.min(mm.m0, cap); mm.mEnd = Math.min(mm.mEnd, cap); }
+    o.mm = mm; o.mb = mm;
+  }
   let g, src;
   if (cg) { g = cg.g; src = "cons"; } else if (d.g3 != null) { g = d.g3; src = "g3"; } else { g = r.rev_yoy; src = "yoy"; }
   if (g == null) return {...o, why: "g"};
@@ -2093,7 +2105,7 @@ function dcfCase(r, c, P) {
   const G = {bear: gc - Math.abs(gc) * P.ag / 100, base: gc, bull: gc + Math.abs(gc) * P.ag / 100};
   const F = {bear: 1 - P.am / 100, base: 1, bull: 1 + P.am / 100};
   o.sc = {};
-  ["bear", "base", "bull"].forEach(k => { const rr = o.r[k], m = ramp ? T * F[k] : mm.m0 * F[k], mp = ramp ? (k === "base" ? mm.path : dcfPath(mm.start, m, N)) : null;
+  ["bear", "base", "bull"].forEach(k => { const rr = o.r[k], m = ramp ? T2 * F[k] : mm.m0 * F[k], mp = ramp ? (k === "base" ? mm.path : dcfPath(mm.start, m, N)) : null;
     const res = rr - gT <= 0.5 ? null : dcfEngine({...base, m: ramp ? null : m, mp, g0: G[k] / 100, r: rr / 100});
     o.sc[k] = {r: rr, g: G[k], m, mp, res, vps: res ? res.vps : null, vs: res ? (res.vps / price - 1) * 100 : null}; });
   const rv = dcfReverse(base, price); o.rev = rv.status; o.revG = rv.g == null ? null : rv.g * 100;
@@ -2209,9 +2221,10 @@ function dcfCardInner(c) {
   const mflag = mm ? [o.cyc ? "周期：用多年平均利润率" : "", mm.flag.includes("short") ? `只有 ${mm.n} 年有数据（应为 ${mm.win} 年）` : "",
     mUse != null && mUse > DCF_M_HI ? DCF_M_HI_TXT : ""].filter(Boolean).join("；") : "";
   const ttmO = d.mt != null ? d.mt * 100 : null;
+  const capTxt = o.cashCap ? `⚠ 现金流放大：近 3 年经营现金流是净利润的 ${num(o.cashCap.cv, 1)} 倍，多半含票据、供应链融资等进出（往往从筹资活动再流出），不是可分配的自由现金流；FCF 利润率由 ${dcfPS(o.cashCap.was)} 限制为净利率 ${dcfPS(o.cashCap.nm)} 的 ${DCF_CASH.nm_x} 倍 = ${dcfPS(o.cashCap.cap)}` : "";
   const avgT = o.cyc ? "近 5 年平均" : "近 3 年平均", gapBig = mm && mm.avg != null && mm.ttm != null && Math.abs(mm.ttm - mm.avg) > DCF_GAP;
   const m0Val = mm && mm.m0 != null ? `${mm.used === "ramp" ? `${dcfPS(mm.start)} → ${dF(mm.T * 100)}%` : dcfPct(mm.m0 * 100)} <span class="tag">${esc(dcfUsedT(mm.used, o.cyc))}</span>${coSet ? ' <span class="tag">本公司单独设定</span>' : ""}${gapBig ? ` <span class="tag t-warn" style="white-space:normal" title="${esc(DCF_GAP_TXT)}">⚠ TTM 差距大</span>` : ""}` : "—";
-  const m0Sub = mm ? [dcfWhyTxt(mm, o.cyc, sel) + (coSet ? "（本公司单独设定）" : ""), gapBig ? "⚠ " + DCF_GAP_TXT : "",
+  const m0Sub = mm ? [dcfWhyTxt(mm, o.cyc, sel) + (coSet ? "（本公司单独设定）" : ""), capTxt, gapBig ? "⚠ " + DCF_GAP_TXT : "",
     `${avgT} ${dcfPS(mm.avg)} · TTM ${mm.ttm == null ? "—（经营现金流、资本开支与营收不在同一口径或缺数据）" : dcfPS(mm.ttm)}（A 股 TTM 由半年报推算，经营现金流季节性强）`,
     mm.path ? "利润率路径：" + dcfPathTxt(mm) : "", mflag].filter(Boolean).join("；") : "";
   // 疑似一次性收入: TTM not extrapolated (auto / ramp start), or still used because the user chose TTM
@@ -3191,16 +3204,17 @@ $("vcHead")?.addEventListener("click", ev => { const b = ev.target.closest("[dat
 if ($("vcMore")) $("vcMore").onclick = () => { vcS.n += 50; renderVc(); };
 // ---------- 交集: 新兴筛选growth screen ∩ value channel ∩ base valuation above the price (live 估值参数, same numbers as the cards / 对比池)
 function renderX() {
-  const thr = +$("xThr").value, cyc = $("xCyc").checked, tr = $("xTrade").checked, dr = $("xDrop").checked, hide = $("xHide").checked, srt = $("xSort").value;
+  const thr = +$("xThr").value, cyc = $("xCyc").checked, tr = $("xTrade").checked, dr = $("xDrop").checked, hide = $("xHide").checked, srt = $("xSort").value, xc = $("xCash").checked;
   const xlb = $("xLb").value, xsig = $("xSig").checked;
   const all = VCR.filter(v => v.in2 && BYCODE[v.code]).map(v => { const s = BYCODE[v.code], o = dcfOf(v.code);
     return {v, s, o, gap: o.status === "ok" ? o.sc.base.vs : null, cy: !!(v.cyclical || s.cyclical)}; });
-  const L = all.filter(x => x.gap != null && isFinite(x.gap) && x.gap >= thr && (cyc || !x.cy) && (!tr || x.s.label !== "偏博弈") && (!dr || !x.v.recent_drop) && (!hide || x.gap <= 200)
+  const L = all.filter(x => x.gap != null && isFinite(x.gap) && x.gap >= thr && (cyc || !x.cy) && (!tr || x.s.label !== "偏博弈") && (!dr || !x.v.recent_drop) && (!hide || x.gap <= 200) && (!xc || !x.o.cashCap)
       && (!xlb || x.s.label === xlb) && (!xsig || instSk(x.s) >= SIG_MIN))
     .sort((a, b) => srt === "vc" ? (a.v.rank ?? 9999) - (b.v.rank ?? 9999) : srt === "roe" ? (b.v.roe_med ?? -1) - (a.v.roe_med ?? -1) : b.gap - a.gap);
   $("xLead").innerHTML = `同时满足三条：① 在新兴筛选里（营收同比 ≥ ${num(R.growth_yoy_min, 0)}% 等）；② 在价值通道里（5 个财年 ROE、自由现金流、现金转化、负债、商誉门槛都通过）；③ 按当前“估值参数”算出的基准每股价值高于现价至少所选比例。
     两个通道都在的公司 <b>${all.length}</b> 家，其中基准估值高于现价的 <b>${all.filter(x => x.gap != null && x.gap >= 0).length}</b> 家。数字和评估卡、对比池里的现金流估值一致，改“估值参数”后自动重算。`;
   const flags = x => { const f = [];
+    if (x.o.cashCap) f.push(["t-warn", `现金流放大：经营现金流是净利润的 ${num(x.o.cashCap.cv, 1)} 倍，FCF 利润率已按净利率封顶`]);
     if (x.gap > 200) f.push(["t-warn", "差距 > 200%：多半是默认假设不适用（一次性利润、周期高点、商业模式特殊），先核实"]);
     if (x.cy) f.push(["t-cyc", "周期：盈利高点时估值显得便宜"]);
     if (x.s.label === "偏博弈") f.push(["t-warn", "交易驱动：" + (x.s.reasons || []).join("；")]);
@@ -3220,7 +3234,7 @@ function renderX() {
   $("xNote").innerHTML = `“Base 估值”是情景参考，不是目标价：对折现率、永续增速和利润率口径很敏感，换参数结论就会变；差距越大越要先查原因。点代码打开评估卡或在新兴筛选中定位。三者交集只是缩小研究范围，规则没有回测，不是买卖建议；不进入 研究优先级排序、标签、⚠ 数和对比池评分。`;
   bkSync();
 }
-["xThr", "xCyc", "xTrade", "xDrop", "xHide", "xSort", "xLb", "xSig"].forEach(id => $(id).addEventListener("change", renderX));
+["xThr", "xCyc", "xTrade", "xDrop", "xHide", "xCash", "xSort", "xLb", "xSig"].forEach(id => $(id).addEventListener("change", renderX));
 // ---------- 红利筛选 (cn/dividend.py panel(): rows already filtered; ranked inside each group)
 const DV = D.dividend || {}, DVR = DV.rows || [], DV_BY = Object.fromEntries(DVR.map(r => [r.code, r]));
 const DV_GRP = {stable: "稳定行业", fin: "金融", cyc: "周期行业"};

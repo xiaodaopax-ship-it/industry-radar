@@ -57,6 +57,11 @@ RAMP_N_RANGE = (1, 10)     # integer years; N <= 10 so the path reaches T inside
 #   (a) TTM revenue > ttm_rev_x x latest FY revenue  (b) latest YTD revenue > latest full FY revenue
 #   (c) cards only: consensus EPS next year < current-year estimate x eps_drop (>= eps_min_org institutions, both > 0)
 GUARD_RULES = {"ttm_rev_x": 1.5, "eps_drop": 0.7, "eps_min_org": 3}
+# 现金流放大 (cash cap): when operating cash flow has run far above net profit for 3 fiscal years (OCF / net profit > cv_min,
+# e.g. supplier-finance / note flows that come back out through financing, 致欧科技 2024-2026 about 7x), the FCF margin of
+# the valuation is capped at nm_x x the 3-year net margin. Inputs nm (net margin, fraction) and cv (OCF / net profit) are
+# added to the compact inputs by attach() from the 价值通道 quality file; both engines (page JS and dcf_case) apply it.
+CASH_RULES = {"cv_min": 3.0, "nm_x": 1.5, "years": 3}
 REV_COLS = "SECURITY_CODE,NOTICE_DATE,REPORT_DATE,TOTAL_OPERATE_INCOME"
 BAL_COLS = ("SECURITY_CODE,NOTICE_DATE,UPDATE_DATE,REPORT_DATE,MONETARYFUNDS,TRADE_FINASSET,TRADE_FINASSET_NOTFVTPL,"
             "SHORT_LOAN,LONG_LOAN,BOND_PAYABLE,NONCURRENT_LIAB_1YEAR,LEASE_LIAB")
@@ -286,12 +291,47 @@ def eps_drop(cons, latest, min_org=None):
             "hit": e1 < e0 * GUARD_RULES["eps_drop"]}
 
 
+def cash_inputs(it, qitem, fys):
+    """(nm, cv) over the last CASH_RULES years fiscal years with revenue, net profit (quality file) and OCF (valuation file)."""
+    n = CASH_RULES["years"]
+    rev = np_ = ocf = 0.0
+    k = 0
+    for y in reversed(fys):
+        q = (qitem or {}).get(str(y)[:4]) or (qitem or {}).get(y) or {}   # quality keys "2025", valuation "2025-12-31"
+        o = ((it or {}).get("ocf") or {}).get(y)
+        if q.get("rev") and q.get("np") is not None and o is not None:
+            rev, np_, ocf, k = rev + q["rev"], np_ + q["np"], ocf + o, k + 1
+            if k == n:
+                break
+    if k < n or rev <= 0:
+        return None, None
+    return round(np_ / rev, 6), (round(ocf / np_, 3) if np_ > 0 else None)
+
+
+def cash_cap(d):
+    """Cap (fraction) for the FCF margin, or None. d = compact inputs with nm / cv."""
+    nm, cv = (d or {}).get("nm"), (d or {}).get("cv")
+    if nm is None or cv is None or nm <= 0 or cv <= CASH_RULES["cv_min"]:
+        return None
+    return nm * CASH_RULES["nm_x"]
+
+
 def attach(rows, doc, snap):
     """Add r['dcf'] (compact inputs) to every ② screen row in place. Called after analyze(): display only."""
     Q = {q["code"]: q for q in snap["quotes"]}
     items = (doc or {}).get("items") or {}
+    try:
+        from .quality import load_latest as _ql
+        QI = ((_ql()[0]) or {}).get("items") or {}
+    except Exception:  # noqa: BLE001
+        QI = {}
+    fys = (doc or {}).get("fiscal_years") or []
     for r in rows:
         r["dcf"] = compact(items.get(r["code"]), doc, Q.get(r["code"])) if doc else None
+        if r["dcf"] is not None:
+            nm, cv = cash_inputs(items.get(r["code"]), QI.get(r["code"]), fys)
+            if nm is not None:
+                r["dcf"]["nm"], r["dcf"]["cv"] = nm, cv
 
 
 def meta(doc, path, rows, cards):
@@ -482,6 +522,18 @@ def dcf_case(d, price, cyclical, cons_g, rev_yoy, P, drop=None):
     m0 = mb["m0"]
     if m0 is None:
         return {"status": "na", "why": "m", "mb": mb}
+    cap, capped = cash_cap(d), None
+    if cap is not None and mb["m_end"] > cap:      # 现金流放大: cap the margin path (ramp: the path and T)
+        mb = dict(mb)
+        capped = {"cap": cap, "nm": d["nm"], "cv": d["cv"], "was": mb["T"] if mb["used"] == "ramp" else m0}
+        if mb["used"] == "ramp":
+            T = min(T, cap)
+            mb["T"] = T
+            mb["path"] = [min(v, cap) for v in mb["path"]]
+            mb["m_end"] = mb["path"][-1]
+        else:
+            m0 = min(m0, cap)
+            mb["m0"], mb["m_end"] = m0, min(mb["m_end"], cap)
     if cons_g is not None:
         g, src = cons_g, "cons"
     elif d.get("g3") is not None:
@@ -495,7 +547,8 @@ def dcf_case(d, price, cyclical, cons_g, rev_yoy, P, drop=None):
     rb = P["rf"] + P["erp"]
     nc = d["cash"] - d["debt"]
     ramp = mb["used"] == "ramp"
-    out = {"m0": m0, "mb": mb, "path": mb["path"], "g0": gc, "graw": g, "gsrc": src, "capped": gc != g, "gT": gT, "nc": nc}
+    out = {"m0": m0, "mb": mb, "path": mb["path"], "g0": gc, "graw": g, "gsrc": src, "capped": gc != g, "gT": gT, "nc": nc,
+           "cash_cap": capped}
     R = {"bear": rb + P["dr"], "base": rb, "bull": rb - P["dr"]}
     out["r"] = R
     if rb - gT <= 0.5:
